@@ -26,6 +26,7 @@ mod edge_routing;
 mod force;
 mod groups;
 mod hierarchical;
+mod label_obstacles;
 mod routing_debug;
 mod spacing;
 mod spatial;
