@@ -13,7 +13,7 @@ use crate::diff::{
 };
 use crate::model::{
     Column, Enum, ForeignKey, ForeignKeyTargetResolution, ReferentialAction, Schema, Table,
-    resolve_table_reference,
+    TableLookup,
 };
 
 /// Runs every rule in `applied_rules` against the diff.
@@ -183,6 +183,10 @@ pub fn run_rules(
 struct RuleContext<'a> {
     before: &'a Schema,
     after: &'a Schema,
+    /// Table-reference resolution for `before`.
+    before_tables: TableLookup<'a>,
+    /// Table-reference resolution for `after`.
+    after_tables: TableLookup<'a>,
     /// Lower-cased `schema.table` (or bare `table`) → table in `before`.
     /// Only used to resolve `SchemaDiff::removed_tables`, which carries
     /// display names.
@@ -212,6 +216,34 @@ struct IncomingFk<'a> {
     /// Whether this diff removes the FK (directly, by changing its shape,
     /// or by dropping its owner table).
     removed: bool,
+}
+
+/// Groups the FKs in `before` by the `stable_id` of the table they reference.
+fn index_incoming_fks<'a>(
+    before: &'a Schema,
+    before_tables: &TableLookup<'a>,
+    removed_fks: &HashSet<RemovedFk>,
+) -> HashMap<&'a str, Vec<IncomingFk<'a>>> {
+    let mut incoming: HashMap<&'a str, Vec<IncomingFk<'a>>> = HashMap::new();
+    for owner in &before.tables {
+        for fk in &owner.foreign_keys {
+            if let ForeignKeyTargetResolution::Found(target) = before_tables.resolve(
+                owner.schema_name.as_deref(),
+                fk.to_schema.as_deref(),
+                &fk.to_table,
+            ) {
+                incoming
+                    .entry(target.stable_id.as_str())
+                    .or_default()
+                    .push(IncomingFk {
+                        owner,
+                        fk,
+                        removed: removed_fks.contains(&RemovedFk::of_fk(owner, fk)),
+                    });
+            }
+        }
+    }
+    incoming
 }
 
 /// Build a lower-cased `qualified_name` → `&Table` lookup for one side of
@@ -296,6 +328,8 @@ impl<'a> RuleContext<'a> {
         after: &'a Schema,
         dialect: EffectiveDialect,
     ) -> Self {
+        let before_tables = TableLookup::new(before);
+        let after_tables = TableLookup::new(after);
         let before_by_qname = index_tables_by_qname(before);
         let before_by_id = index_tables_by_id(before);
         let after_by_id = index_tables_by_id(after);
@@ -322,7 +356,13 @@ impl<'a> RuleContext<'a> {
                     ChangeKind::Modified => {
                         match (fk_diff.old_value.as_ref(), fk_diff.new_value.as_ref()) {
                             (Some(old), Some(new))
-                                if fk_shape_changed(old, new, owner_schema, before, after) =>
+                                if fk_shape_changed(
+                                    old,
+                                    new,
+                                    owner_schema,
+                                    &before_tables,
+                                    &after_tables,
+                                ) =>
                             {
                                 Some(old)
                             }
@@ -343,8 +383,8 @@ impl<'a> RuleContext<'a> {
                         before_owner,
                         after_owner,
                         owner_schema,
-                        before,
-                        after,
+                        &before_tables,
+                        &after_tables,
                     ) {
                         continue;
                     }
@@ -376,30 +416,13 @@ impl<'a> RuleContext<'a> {
             }
         }
 
-        let mut incoming: HashMap<&'a str, Vec<IncomingFk<'a>>> = HashMap::new();
-        for owner in &before.tables {
-            for fk in &owner.foreign_keys {
-                if let ForeignKeyTargetResolution::Found(target) = resolve_table_reference(
-                    before,
-                    owner.schema_name.as_deref(),
-                    fk.to_schema.as_deref(),
-                    &fk.to_table,
-                ) {
-                    incoming
-                        .entry(target.stable_id.as_str())
-                        .or_default()
-                        .push(IncomingFk {
-                            owner,
-                            fk,
-                            removed: removed_fks.contains(&RemovedFk::of_fk(owner, fk)),
-                        });
-                }
-            }
-        }
+        let incoming = index_incoming_fks(before, &before_tables, &removed_fks);
 
         Self {
             before,
             after,
+            before_tables,
+            after_tables,
             before_by_qname,
             before_by_id,
             after_by_id,
@@ -478,8 +501,8 @@ fn fk_shape_survives_in_after(
     before_owner: Option<&Table>,
     after_owner: Option<&Table>,
     owner_schema: Option<&str>,
-    before: &Schema,
-    after: &Schema,
+    before: &TableLookup<'_>,
+    after: &TableLookup<'_>,
 ) -> bool {
     let Some(after_owner) = after_owner else {
         return false;
@@ -496,9 +519,9 @@ fn fk_shape_survives_in_after(
         .zip(removed.to_columns.iter())
         .map(|(f, t)| (f.to_ascii_lowercase(), t.to_ascii_lowercase()))
         .collect();
-    let shape_matches = |fk: &ForeignKey, schema: &Schema, target: &Option<String>| {
+    let shape_matches = |fk: &ForeignKey, tables: &TableLookup<'_>, target: &Option<String>| {
         let candidate_target =
-            resolve_table_id(schema, fk.to_schema.as_deref(), &fk.to_table, owner_schema);
+            resolve_table_id(tables, fk.to_schema.as_deref(), &fk.to_table, owner_schema);
         let target_eq = match (target, &candidate_target) {
             (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
             (None, None) => {
@@ -552,8 +575,8 @@ fn fk_shape_changed(
     old: &crate::export::ForeignKeyExport,
     new: &crate::export::ForeignKeyExport,
     owner_schema: Option<&str>,
-    before: &Schema,
-    after: &Schema,
+    before: &TableLookup<'_>,
+    after: &TableLookup<'_>,
 ) -> bool {
     let old_target = resolve_table_id(
         before,
@@ -898,7 +921,7 @@ fn check_drop_column_referenced(
             continue;
         }
         let related = resolve_table_id(
-            context.before,
+            &context.before_tables,
             fk.to_schema.as_deref(),
             &fk.to_table,
             before_table.schema_name.as_deref(),
@@ -1924,7 +1947,7 @@ fn check_add_cascade_delete(
     };
 
     let related_table_id = resolve_table_id(
-        context.after,
+        &context.after_tables,
         new.to_schema.as_deref(),
         &new.to_table,
         after_table.schema_name.as_deref(),
@@ -2094,7 +2117,7 @@ fn check_add_fk_on_existing(
     // picks up `public.users` first when added in the same migration, then
     // verify the resolved table id existed in `before`.
     let Some(target_id) = resolve_table_id(
-        context.after,
+        &context.after_tables,
         new.to_schema.as_deref(),
         &new.to_table,
         after_table.schema_name.as_deref(),
@@ -2130,7 +2153,7 @@ fn check_add_fk_on_existing(
     };
 
     let related_table_id = resolve_table_id(
-        context.after,
+        &context.after_tables,
         new.to_schema.as_deref(),
         &new.to_table,
         after_table.schema_name.as_deref(),
@@ -2387,14 +2410,14 @@ fn index_covers_prefix(idx: &crate::model::Index, fk_cols: &[String]) -> bool {
 /// Resolve the stable id of the table referenced as
 /// `schema_name.table_name` from a table in `owner_schema`. Returns `None`
 /// when the reference is missing or ambiguous. See
-/// [`resolve_table_reference`] for the resolution order.
+/// [`TableLookup::resolve`] for the resolution order.
 fn resolve_table_id(
-    schema: &Schema,
+    tables: &TableLookup<'_>,
     schema_name: Option<&str>,
     table_name: &str,
     owner_schema: Option<&str>,
 ) -> Option<String> {
-    match resolve_table_reference(schema, owner_schema, schema_name, table_name) {
+    match tables.resolve(owner_schema, schema_name, table_name) {
         ForeignKeyTargetResolution::Found(table) => Some(table.stable_id.clone()),
         ForeignKeyTargetResolution::Missing | ForeignKeyTargetResolution::Ambiguous => None,
     }

@@ -13,7 +13,7 @@ use petgraph::graphmap::DiGraphMap;
 
 use crate::diagnostic::{DiagnosticCode, Severity};
 use crate::model::{
-    ForeignKey, ForeignKeyTargetResolution, Index, Schema, Table, TableId, resolve_table_reference,
+    ForeignKey, ForeignKeyTargetResolution, Index, Schema, Table, TableId, TableLookup,
 };
 
 /// Unique identifier for a lint rule.
@@ -445,9 +445,10 @@ impl LintResult {
 #[must_use]
 pub fn lint_schema(schema: &Schema) -> LintResult {
     let mut result = LintResult::new();
+    let tables = TableLookup::new(schema);
 
     // Build FK relationship maps for orphan detection
-    let (incoming_fks, outgoing_fks) = build_fk_maps(schema);
+    let (incoming_fks, outgoing_fks) = build_fk_maps(schema, &tables);
 
     for table in &schema.tables {
         check_missing_table_comment(table, &mut result);
@@ -455,13 +456,13 @@ pub fn lint_schema(schema: &Schema) -> LintResult {
         check_no_primary_key(table, &mut result);
         check_orphan_table(table, &incoming_fks, &outgoing_fks, &mut result);
         check_too_many_nullable(table, &mut result);
-        check_suspicious_join_table(schema, table, &mut result);
-        check_duplicated_fk_pattern(schema, table, &mut result);
+        check_suspicious_join_table(&tables, table, &mut result);
+        check_duplicated_fk_pattern(&tables, table, &mut result);
         check_non_snake_case_identifiers(table, &mut result);
-        check_unresolved_foreign_keys(schema, table, &mut result);
-        check_foreign_key_indexes_nullable_and_target(schema, table, &mut result);
+        check_unresolved_foreign_keys(&tables, table, &mut result);
+        check_foreign_key_indexes_nullable_and_target(&tables, table, &mut result);
     }
-    check_circular_foreign_keys(schema, &mut result);
+    check_circular_foreign_keys(schema, &tables, &mut result);
 
     // Sort issues by severity (errors first) then by table identifier.
     result.issues.sort_by(|a, b| {
@@ -489,7 +490,7 @@ type FkMap = HashMap<TableId, Vec<Arc<ForeignKey>>>;
 ///
 /// Uses `Arc<ForeignKey>` to share FK references between incoming and outgoing maps
 /// without cloning the full FK struct twice.
-fn build_fk_maps(schema: &Schema) -> (FkMap, FkMap) {
+fn build_fk_maps(schema: &Schema, tables: &TableLookup<'_>) -> (FkMap, FkMap) {
     let mut incoming: FkMap = HashMap::new();
     let mut outgoing: FkMap = HashMap::new();
 
@@ -501,7 +502,7 @@ fn build_fk_maps(schema: &Schema) -> (FkMap, FkMap) {
             outgoing.entry(table.id).or_default().push(Arc::clone(&fk));
 
             // Record incoming FK to the target table
-            if let Some(target_table) = resolve_referenced_table(schema, table, fk.as_ref()) {
+            if let Some(target_table) = resolve_referenced_table(tables, table, fk.as_ref()) {
                 incoming.entry(target_table.id).or_default().push(fk);
             }
         }
@@ -511,12 +512,12 @@ fn build_fk_maps(schema: &Schema) -> (FkMap, FkMap) {
 }
 
 /// Build a table dependency graph from resolved foreign keys.
-fn fk_dependency_graph(schema: &Schema) -> DiGraphMap<TableId, ()> {
+fn fk_dependency_graph(schema: &Schema, tables: &TableLookup<'_>) -> DiGraphMap<TableId, ()> {
     let mut graph = DiGraphMap::new();
     for table in &schema.tables {
         graph.add_node(table.id);
         for fk in &table.foreign_keys {
-            if let Some(target_table) = resolve_referenced_table(schema, table, fk) {
+            if let Some(target_table) = resolve_referenced_table(tables, table, fk) {
                 graph.add_edge(table.id, target_table.id, ());
             }
         }
@@ -672,7 +673,7 @@ fn check_too_many_nullable(table: &Table, result: &mut LintResult) {
 }
 
 /// Check: Table name suggests join table but has FK pattern issues.
-fn check_suspicious_join_table(schema: &Schema, table: &Table, result: &mut LintResult) {
+fn check_suspicious_join_table(tables: &TableLookup<'_>, table: &Table, result: &mut LintResult) {
     let name_lower = table.name.to_lowercase();
 
     // Common join table naming patterns
@@ -724,7 +725,7 @@ fn check_suspicious_join_table(schema: &Schema, table: &Table, result: &mut Lint
         let target_tables: HashSet<FkTargetKey> = table
             .foreign_keys
             .iter()
-            .map(|fk| fk_target_key(schema, table, fk))
+            .map(|fk| fk_target_key(tables, table, fk))
             .collect();
 
         if target_tables.len() < fk_count {
@@ -767,8 +768,8 @@ fn looks_like_join_table_name(name: &str) -> bool {
 /// to the declared (or source-inherited) schema.
 type FkTargetKey = (Option<String>, String);
 
-fn fk_target_key(schema: &Schema, table: &Table, fk: &ForeignKey) -> FkTargetKey {
-    match resolve_referenced_table(schema, table, fk) {
+fn fk_target_key(tables: &TableLookup<'_>, table: &Table, fk: &ForeignKey) -> FkTargetKey {
+    match resolve_referenced_table(tables, table, fk) {
         Some(target) => (
             target.schema_name.as_deref().map(str::to_lowercase),
             target.name.to_lowercase(),
@@ -784,14 +785,14 @@ fn fk_target_key(schema: &Schema, table: &Table, fk: &ForeignKey) -> FkTargetKey
 }
 
 /// Check: Multiple FKs to the same target table.
-fn check_duplicated_fk_pattern(schema: &Schema, table: &Table, result: &mut LintResult) {
+fn check_duplicated_fk_pattern(tables: &TableLookup<'_>, table: &Table, result: &mut LintResult) {
     // Group FKs by resolved target table; a BTreeMap keeps the emission order
     // stable across runs.
     let mut fk_by_target: BTreeMap<FkTargetKey, Vec<&ForeignKey>> = BTreeMap::new();
 
     for fk in &table.foreign_keys {
         fk_by_target
-            .entry(fk_target_key(schema, table, fk))
+            .entry(fk_target_key(tables, table, fk))
             .or_default()
             .push(fk);
     }
@@ -909,12 +910,11 @@ fn index_covers_prefix(idx: &Index, fk_cols: &[String]) -> bool {
 }
 
 fn resolve_referenced_table<'a>(
-    schema: &'a Schema,
+    tables: &TableLookup<'a>,
     table: &Table,
     fk: &ForeignKey,
 ) -> Option<&'a Table> {
-    match resolve_table_reference(
-        schema,
+    match tables.resolve(
         table.schema_name.as_deref(),
         fk.to_schema.as_deref(),
         &fk.to_table,
@@ -925,8 +925,8 @@ fn resolve_referenced_table<'a>(
 }
 
 /// Check: foreign keys should not form cycles across multiple tables.
-fn check_circular_foreign_keys(schema: &Schema, result: &mut LintResult) {
-    let graph = fk_dependency_graph(schema);
+fn check_circular_foreign_keys(schema: &Schema, tables: &TableLookup<'_>, result: &mut LintResult) {
+    let graph = fk_dependency_graph(schema, tables);
     let table_by_id: HashMap<TableId, &Table> = schema
         .tables
         .iter()
@@ -1091,7 +1091,7 @@ fn check_nullable_foreign_key_lazy_load(
 
 /// Check: FK targets should resolve to a primary or unique key.
 fn check_foreign_key_target_uniqueness(
-    schema: &Schema,
+    tables: &TableLookup<'_>,
     table: &Table,
     fk: &ForeignKey,
     result: &mut LintResult,
@@ -1100,7 +1100,7 @@ fn check_foreign_key_target_uniqueness(
         return;
     }
 
-    let Some(ref_table) = resolve_referenced_table(schema, table, fk) else {
+    let Some(ref_table) = resolve_referenced_table(tables, table, fk) else {
         return;
     };
     if referenced_columns_are_unique(ref_table, &fk.to_columns) {
@@ -1163,10 +1163,9 @@ fn check_non_snake_case_identifiers(table: &Table, result: &mut LintResult) {
 }
 
 /// Check: FK target table is resolvable (not missing or ambiguous).
-fn check_unresolved_foreign_keys(schema: &Schema, table: &Table, result: &mut LintResult) {
+fn check_unresolved_foreign_keys(tables: &TableLookup<'_>, table: &Table, result: &mut LintResult) {
     for fk in &table.foreign_keys {
-        let message = match resolve_table_reference(
-            schema,
+        let message = match tables.resolve(
             table.schema_name.as_deref(),
             fk.to_schema.as_deref(),
             &fk.to_table,
@@ -1201,7 +1200,7 @@ fn check_unresolved_foreign_keys(schema: &Schema, table: &Table, result: &mut Li
 
 /// Foreign key index coverage, nullable / lazy-load signal, and referenced unique target.
 fn check_foreign_key_indexes_nullable_and_target(
-    schema: &Schema,
+    tables: &TableLookup<'_>,
     table: &Table,
     result: &mut LintResult,
 ) {
@@ -1210,7 +1209,7 @@ fn check_foreign_key_indexes_nullable_and_target(
     for fk in &table.foreign_keys {
         check_foreign_key_index_coverage(table, fk, result);
         check_nullable_foreign_key_lazy_load(table, fk, &nullable_columns, result);
-        check_foreign_key_target_uniqueness(schema, table, fk, result);
+        check_foreign_key_target_uniqueness(tables, table, fk, result);
     }
 }
 
@@ -1554,7 +1553,7 @@ mod tests {
         );
 
         let mut result = LintResult::new();
-        check_duplicated_fk_pattern(&Schema::default(), &table, &mut result);
+        check_duplicated_fk_pattern(&TableLookup::new(&Schema::default()), &table, &mut result);
 
         assert_eq!(result.issues.len(), 1);
         assert_eq!(result.issues[0].rule_id, LintRuleId::DuplicatedFkPattern);
@@ -1599,7 +1598,7 @@ mod tests {
         };
 
         let mut result = LintResult::new();
-        check_duplicated_fk_pattern(&schema, &schema.tables[0], &mut result);
+        check_duplicated_fk_pattern(&TableLookup::new(&schema), &schema.tables[0], &mut result);
 
         assert_eq!(result.issues.len(), 1);
         assert_eq!(
@@ -1677,7 +1676,7 @@ mod tests {
         };
 
         let mut result = LintResult::new();
-        check_suspicious_join_table(&schema, &schema.tables[0], &mut result);
+        check_suspicious_join_table(&TableLookup::new(&schema), &schema.tables[0], &mut result);
 
         // Three FKs to three distinct tables: nothing to report.
         assert!(result.issues.is_empty());
@@ -1782,7 +1781,11 @@ mod tests {
             vec![],
         );
         let mut result = LintResult::new();
-        check_foreign_key_indexes_nullable_and_target(&Schema::default(), &table, &mut result);
+        check_foreign_key_indexes_nullable_and_target(
+            &TableLookup::new(&Schema::default()),
+            &table,
+            &mut result,
+        );
         assert!(
             result
                 .issues
@@ -1807,7 +1810,11 @@ mod tests {
             )],
         );
         let mut result = LintResult::new();
-        check_foreign_key_indexes_nullable_and_target(&Schema::default(), &table, &mut result);
+        check_foreign_key_indexes_nullable_and_target(
+            &TableLookup::new(&Schema::default()),
+            &table,
+            &mut result,
+        );
         assert!(
             !result
                 .issues
@@ -1907,7 +1914,11 @@ mod tests {
             )],
         );
         let mut result = LintResult::new();
-        check_foreign_key_indexes_nullable_and_target(&Schema::default(), &table, &mut result);
+        check_foreign_key_indexes_nullable_and_target(
+            &TableLookup::new(&Schema::default()),
+            &table,
+            &mut result,
+        );
         assert!(
             result
                 .issues
@@ -2541,7 +2552,7 @@ mod tests {
             ..Schema::default()
         };
         let mut result = LintResult::new();
-        check_unresolved_foreign_keys(&schema, &schema.tables[0], &mut result);
+        check_unresolved_foreign_keys(&TableLookup::new(&schema), &schema.tables[0], &mut result);
 
         assert_eq!(result.issues.len(), 1);
         let issue = &result.issues[0];
@@ -2605,7 +2616,7 @@ mod tests {
         };
         let posts_table = &schema.tables[2];
         let mut result = LintResult::new();
-        check_unresolved_foreign_keys(&schema, posts_table, &mut result);
+        check_unresolved_foreign_keys(&TableLookup::new(&schema), posts_table, &mut result);
 
         assert_eq!(result.issues.len(), 1);
         let issue = &result.issues[0];
@@ -2686,7 +2697,7 @@ mod tests {
             ..Schema::default()
         };
         let mut result = LintResult::new();
-        check_unresolved_foreign_keys(&schema, &schema.tables[1], &mut result);
+        check_unresolved_foreign_keys(&TableLookup::new(&schema), &schema.tables[1], &mut result);
 
         assert!(
             result.issues.is_empty(),

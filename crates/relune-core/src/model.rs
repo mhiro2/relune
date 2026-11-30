@@ -1,7 +1,7 @@
 //! Core data model for database schema representation.
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 /// SQL dialect for parsing.
@@ -209,8 +209,9 @@ impl Schema {
             }
         }
 
+        let tables = TableLookup::new(self);
         for table in &self.tables {
-            Self::validate_table(table, self, &mut errors);
+            Self::validate_table(table, &tables, &mut errors);
         }
 
         // --- View validation ---
@@ -289,7 +290,7 @@ impl Schema {
         errors
     }
 
-    fn validate_table(table: &Table, schema: &Self, errors: &mut Vec<ValidationError>) {
+    fn validate_table(table: &Table, tables: &TableLookup<'_>, errors: &mut Vec<ValidationError>) {
         if table.name.trim().is_empty() {
             errors.push(ValidationError::identity(None, "table has empty name"));
         }
@@ -322,7 +323,7 @@ impl Schema {
         }
 
         for fk in &table.foreign_keys {
-            Self::validate_fk(table, fk, schema, &col_names, errors);
+            Self::validate_fk(table, fk, tables, &col_names, errors);
         }
 
         for index in &table.indexes {
@@ -368,7 +369,7 @@ impl Schema {
     fn validate_fk(
         table: &Table,
         fk: &ForeignKey,
-        schema: &Self,
+        tables: &TableLookup<'_>,
         col_names: &HashSet<String>,
         errors: &mut Vec<ValidationError>,
     ) {
@@ -423,8 +424,7 @@ impl Schema {
             }
         }
 
-        match resolve_table_reference(
-            schema,
+        match tables.resolve(
             table.schema_name.as_deref(),
             fk.to_schema.as_deref(),
             &fk.to_table,
@@ -472,12 +472,11 @@ impl Schema {
     /// even when `public.users` also exists.
     #[must_use]
     pub fn incoming_fk_counts(&self) -> std::collections::HashMap<TableId, usize> {
-        use std::collections::HashMap;
+        let tables = TableLookup::new(self);
         let mut counts: HashMap<TableId, usize> = HashMap::new();
         for table in &self.tables {
             for fk in &table.foreign_keys {
-                if let ForeignKeyTargetResolution::Found(target) = resolve_table_reference(
-                    self,
+                if let ForeignKeyTargetResolution::Found(target) = tables.resolve(
                     table.schema_name.as_deref(),
                     fk.to_schema.as_deref(),
                     &fk.to_table,
@@ -511,86 +510,97 @@ pub(crate) enum ForeignKeyTargetResolution<'a> {
     Ambiguous,
 }
 
-/// Resolves a table reference such as an FK target.
-///
-/// An explicit `to_schema` matches only that schema. An unqualified name
-/// resolves against `source_schema` (the referencing table's schema)
-/// first, then against unqualified tables, and finally against a unique
-/// same-name table in any schema.
-pub(crate) fn resolve_table_reference<'a>(
-    schema: &'a Schema,
-    source_schema: Option<&str>,
-    to_schema: Option<&str>,
-    to_table: &str,
-) -> ForeignKeyTargetResolution<'a> {
-    let target_table = to_table.to_lowercase();
-
-    if let Some(target_schema) = to_schema {
-        return resolve_matching_tables(schema, &target_table, Some(target_schema));
-    }
-
-    if let Some(source_schema) = source_schema {
-        match resolve_matching_tables(schema, &target_table, Some(source_schema)) {
-            ForeignKeyTargetResolution::Found(table) => {
-                return ForeignKeyTargetResolution::Found(table);
-            }
-            ForeignKeyTargetResolution::Ambiguous => {
-                return ForeignKeyTargetResolution::Ambiguous;
-            }
-            ForeignKeyTargetResolution::Missing => {}
-        }
-    }
-
-    match resolve_matching_tables(schema, &target_table, None) {
-        ForeignKeyTargetResolution::Missing => {
-            resolve_matching_tables_any_schema(schema, &target_table)
-        }
-        resolution => resolution,
-    }
+/// A schema's tables indexed by lowercased name and `stable_id`, so a table
+/// reference resolves without scanning every table.
+pub(crate) struct TableLookup<'a> {
+    by_name: HashMap<String, Vec<&'a Table>>,
+    by_stable_id: HashMap<String, Vec<&'a Table>>,
 }
 
-fn resolve_matching_tables<'a>(
-    schema: &'a Schema,
-    target_table: &str,
-    target_schema: Option<&str>,
-) -> ForeignKeyTargetResolution<'a> {
-    let target_schema = target_schema.map(str::to_lowercase);
-    resolve_unique_table(
-        schema.tables.iter().filter(|table| match &target_schema {
-            Some(target_schema) => table
+impl<'a> TableLookup<'a> {
+    pub(crate) fn new(schema: &'a Schema) -> Self {
+        let mut by_name: HashMap<String, Vec<&'a Table>> =
+            HashMap::with_capacity(schema.tables.len());
+        let mut by_stable_id: HashMap<String, Vec<&'a Table>> =
+            HashMap::with_capacity(schema.tables.len());
+        for table in &schema.tables {
+            by_name
+                .entry(table.name.to_lowercase())
+                .or_default()
+                .push(table);
+            by_stable_id
+                .entry(table.stable_id.to_lowercase())
+                .or_default()
+                .push(table);
+        }
+        Self {
+            by_name,
+            by_stable_id,
+        }
+    }
+
+    /// Resolves a table reference such as an FK target.
+    ///
+    /// An explicit `to_schema` matches only that schema. An unqualified name
+    /// resolves against `source_schema` (the referencing table's schema)
+    /// first, then against unqualified tables, and finally against a unique
+    /// same-name table in any schema.
+    pub(crate) fn resolve(
+        &self,
+        source_schema: Option<&str>,
+        to_schema: Option<&str>,
+        to_table: &str,
+    ) -> ForeignKeyTargetResolution<'a> {
+        let target_table = to_table.to_lowercase();
+
+        if let Some(target_schema) = to_schema {
+            return self.resolve_in_schema(&target_table, target_schema);
+        }
+
+        if let Some(source_schema) = source_schema {
+            match self.resolve_in_schema(&target_table, source_schema) {
+                ForeignKeyTargetResolution::Missing => {}
+                resolution => return resolution,
+            }
+        }
+
+        match self.resolve_unique(&target_table, |table| table.schema_name.is_none()) {
+            ForeignKeyTargetResolution::Missing => self.resolve_unique(&target_table, |_| true),
+            resolution => resolution,
+        }
+    }
+
+    fn resolve_in_schema(
+        &self,
+        target_table: &str,
+        target_schema: &str,
+    ) -> ForeignKeyTargetResolution<'a> {
+        let target_schema = target_schema.to_lowercase();
+        self.resolve_unique(target_table, |table| {
+            table
                 .schema_name
                 .as_deref()
-                .is_some_and(|schema_name| schema_name.to_lowercase() == *target_schema),
-            None => table.schema_name.is_none(),
-        }),
-        target_table,
-    )
-}
+                .is_some_and(|schema_name| schema_name.to_lowercase() == target_schema)
+        })
+    }
 
-fn resolve_matching_tables_any_schema<'a>(
-    schema: &'a Schema,
-    target_table: &str,
-) -> ForeignKeyTargetResolution<'a> {
-    resolve_unique_table(schema.tables.iter(), target_table)
-}
-
-/// Picks the unique table among `candidates` named `target_table`
-/// (lowercase). Table names take precedence; `stable_id` is only
-/// consulted when no candidate has that name, so a custom stable id that
-/// happens to equal another table's name does not create ambiguity.
-fn resolve_unique_table<'a>(
-    candidates: impl Iterator<Item = &'a Table> + Clone,
-    target_table: &str,
-) -> ForeignKeyTargetResolution<'a> {
-    match unique_table(
-        candidates
-            .clone()
-            .filter(|table| table.name.to_lowercase() == target_table),
-    ) {
-        ForeignKeyTargetResolution::Missing => {
-            unique_table(candidates.filter(|table| table.stable_id.to_lowercase() == target_table))
+    /// Picks the unique in-scope table named `target_table` (lowercase).
+    /// Table names take precedence; `stable_id` is only consulted when no
+    /// in-scope table has that name, so a custom stable id that happens to
+    /// equal another table's name does not create ambiguity.
+    fn resolve_unique(
+        &self,
+        target_table: &str,
+        in_scope: impl Fn(&Table) -> bool,
+    ) -> ForeignKeyTargetResolution<'a> {
+        let unique_in_scope = |index: &HashMap<String, Vec<&'a Table>>| {
+            let matches = index.get(target_table).map_or(&[][..], Vec::as_slice);
+            unique_table(matches.iter().copied().filter(|table| in_scope(table)))
+        };
+        match unique_in_scope(&self.by_name) {
+            ForeignKeyTargetResolution::Missing => unique_in_scope(&self.by_stable_id),
+            resolution => resolution,
         }
-        resolution => resolution,
     }
 }
 
