@@ -17,5 +17,9 @@ tracing.workspace = true
 [dev-dependencies]
 proptest = "1.6"
 
+[[bench]]
+name = "schema_scale"
+harness = false
+
 [lints]
 workspace = true

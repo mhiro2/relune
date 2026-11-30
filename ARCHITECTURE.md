@@ -253,7 +253,9 @@ finite coordinates, non-overlapping nodes, edge endpoints on node borders
 (self-loops aside), content inside the canvas, and identical output across runs. `crates/relune-layout/tests/large_schemas.rs`
 checks finite coordinates, non-overlapping nodes, and canvas containment on
 generated 500–2000 table schemas in release mode (`make test-large`, a separate
-CI job), and `make bench` times those layouts.
+CI job), and `make bench` times those layouts along with validation, lint, diff,
+and review rules on generated 2000–10000 table schemas
+(`crates/relune-core/benches/schema_scale.rs`).
 
 **Overlay** (`overlay` module) — A `DiagramOverlay` attaches diff state and risk annotations to nodes and edges by stable ID, without modifying the positioned graph itself. What changed and how risky it is are separate fields: a node's `change` (`NodeChange`: `ChangeKind`, summary, detail lines) and `column_changes` (`ColumnChange`: `ChangeKind` plus the previous type when the type changed), and an edge's `change` (keyed by source, target, and both column lists, so parallel relationships between two tables stay apart), record the change kind, while a node's `annotations` carry review findings ranked by `ReviewSeverity`. `build_diff_overlay` in `relune-app` fills the change fields from the `SchemaDiff` and the annotations from the same rule evaluation `review` uses (`DiffRequest::review` carries the `[review]` rule selection, suppressed tables, and severity overrides) for the dialect both inputs resolve to. When the render graph is built, `DiagramOverlay::apply_column_changes` copies each column's `ColumnChange` onto `LayoutColumn::change`, so card widths (`metrics::column_row_width`) make room for `before → after` and the `keys` density keeps every changed column listed. Renderers accept an optional overlay and apply visual cues when present. When no overlay is provided the diagram renders normally.
 

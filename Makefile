@@ -72,8 +72,9 @@ test-large: ## Run large-schema layout regression tests in release mode.
 
 test-ci: test-coverage test-wasm ## Run CI coverage and wasm tests.
 
-bench: ## Time layouts of generated 500-2000 table schemas.
+bench: ## Time layouts of generated 500-2000 table schemas and schema analysis on 2000-10000 tables.
 	cargo bench -p relune-layout --bench layout_scale
+	cargo bench -p relune-core --bench schema_scale
 
 build-frontend: ## Rebuild committed HTML viewer bundles from TypeScript.
 	cd crates/relune-render-html && pnpm build
