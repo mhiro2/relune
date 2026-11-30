@@ -58,14 +58,6 @@ impl BBox {
         }
     }
 
-    /// Whether `rect` touches or overlaps this box.
-    pub(super) fn intersects_rect(&self, rect: &Rect) -> bool {
-        rect.x <= self.max_x
-            && rect.x + rect.w >= self.min_x
-            && rect.y <= self.max_y
-            && rect.y + rect.h >= self.min_y
-    }
-
     const fn is_empty(&self) -> bool {
         self.min_x > self.max_x || self.min_y > self.max_y
     }
@@ -116,9 +108,25 @@ impl SpatialGrid {
         }
     }
 
+    /// Unregisters `index` from every cell `bbox` covers; `bbox` must be the
+    /// box it was inserted with.
+    pub(super) fn remove(&mut self, index: usize, bbox: &BBox) {
+        if bbox.is_empty() {
+            return;
+        }
+        let (x_cells, y_cells) = self.cell_range(bbox);
+        for x in x_cells {
+            for y in y_cells.clone() {
+                if let Some(items) = self.cells.get_mut(&(x, y)) {
+                    items.retain(|&item| item != index);
+                }
+            }
+        }
+    }
+
     /// Appends the indices of all items whose footprint may intersect `bbox`
     /// to `indices`, without sorting or de-duplicating.
-    fn collect(&self, bbox: &BBox, indices: &mut Vec<usize>) {
+    pub(super) fn collect(&self, bbox: &BBox, indices: &mut Vec<usize>) {
         if bbox.is_empty() {
             return;
         }
@@ -185,6 +193,18 @@ mod tests {
         grid.insert(2, &BBox::from_rect(&rect(0.0, 500.0, 40.0, 40.0)));
 
         assert_eq!(grid.cell_pairs(), vec![(0, 1)]);
+    }
+
+    #[test]
+    fn removed_item_is_no_longer_found() {
+        let mut grid = SpatialGrid::new(50.0);
+        let moved = BBox::from_rect(&rect(0.0, 0.0, 120.0, 20.0));
+        grid.insert(0, &moved);
+        grid.insert(1, &BBox::from_rect(&rect(10.0, 0.0, 20.0, 20.0)));
+
+        grid.remove(0, &moved);
+
+        assert_eq!(grid.query_sorted(&moved), vec![1]);
     }
 
     #[test]

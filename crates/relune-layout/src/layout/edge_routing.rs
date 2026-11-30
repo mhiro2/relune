@@ -22,6 +22,7 @@ use crate::route::{
     route_self_loop_at_rows, sample_route_obstacles, step_from_attachment,
 };
 
+use super::label_obstacles::{LabelObstacleIndex, LabelObstacles, SliceObstacles, overlap_area};
 use super::routing_debug::{build_regular_edge_debug, channel_axis_name};
 use super::spatial::{BBox, SpatialGrid};
 use super::{
@@ -2163,7 +2164,16 @@ pub(super) fn place_label_on_route(
     margin: f32,
     label_half_w: f32,
 ) -> (f32, f32) {
-    place_label_avoiding(route, preferred_t, obstacles, &[], margin, label_half_w)
+    place_label_avoiding(
+        route,
+        preferred_t,
+        &mut SliceObstacles {
+            hard: obstacles,
+            soft: &[],
+        },
+        margin,
+        label_half_w,
+    )
 }
 
 /// Gap a nudged label may leave between its pill and its own line.
@@ -2186,8 +2196,7 @@ const LABEL_BEND_HALF_SIZE: f32 = 4.0;
 fn place_label_avoiding(
     route: &EdgeRoute,
     preferred_t: f32,
-    hard: &[Rect],
-    soft: &[Rect],
+    obstacles: &mut impl LabelObstacles,
     margin: f32,
     label_half_w: f32,
 ) -> (f32, f32) {
@@ -2203,12 +2212,10 @@ fn place_label_avoiding(
             h: LABEL_BEND_HALF_SIZE * 2.0,
         })
         .collect();
-    let cost = |center: (f32, f32)| {
+    let mut cost = |center: (f32, f32)| {
         let label = label_rect(center.0, center.1, label_half_w);
-        (
-            overlap_area(label, hard, margin),
-            overlap_area(label, soft, 0.0) + overlap_area(label, &bends, 0.0),
-        )
+        let (hard, soft) = obstacles.overlap(label, margin);
+        (hard, soft + overlap_area(label, &bends, 0.0))
     };
 
     let mut ranked: Vec<LabelSpot> = Vec::new();
@@ -2260,13 +2267,11 @@ fn place_label_avoiding(
     }
 
     let normal = route_normal_at(route, best_t);
-    let mut all = hard.to_vec();
-    all.extend_from_slice(soft);
     nudge_label(
         best,
         (best.0 - normal.1, best.1 + normal.0),
         (best.0 + normal.1, best.1 - normal.0),
-        &all,
+        &obstacles.near(best),
         margin,
         label_half_w,
         LABEL_ROUTE_FALLBACK_MAX_OFFSET.max(label_half_w),
@@ -2288,20 +2293,6 @@ fn route_normal_at(route: &EdgeRoute, t: f32) -> (f32, f32) {
     } else {
         (-dy / length, dx / length)
     }
-}
-
-/// Total area by which `label`, grown by `margin`, overlaps `obstacles`.
-fn overlap_area(label: Rect, obstacles: &[Rect], margin: f32) -> f32 {
-    obstacles
-        .iter()
-        .map(|obstacle| {
-            let overlap_w = (label.x + label.w + margin).min(obstacle.x + obstacle.w)
-                - (label.x - margin).max(obstacle.x);
-            let overlap_h = (label.y + label.h + margin).min(obstacle.y + obstacle.h)
-                - (label.y - margin).max(obstacle.y);
-            overlap_w.max(0.0) * overlap_h.max(0.0)
-        })
-        .sum()
 }
 
 fn estimate_route_parameter(route: &EdgeRoute, point: (f32, f32)) -> f32 {
@@ -2369,94 +2360,46 @@ fn resolve_edge_label_collisions(
         .map(|edge| estimate_label_half_width(&edge.label))
         .collect();
 
-    // Reachable region of an edge's candidate labels: centers lie on the route
-    // polyline, nudging shifts them by up to `max_offset` along the normal, and
-    // the rect spans the label half extents. Any obstacle outside the route
-    // bbox grown by this reach can never overlap (and contributes exactly zero
-    // to the overlap-area sum), so excluding it leaves the result unchanged.
-    let label_reach: Vec<f32> = label_half_widths
-        .iter()
-        .map(|&half_w| label_reach(half_w))
-        .collect();
-    let route_bboxes: Vec<BBox> = edges
-        .iter()
-        .map(|edge| BBox::from_points(&route_points(&edge.route)))
-        .collect();
-
-    // Footprint covering every obstacle an edge contributes (route samples,
-    // endpoint markers, and its reachable label), used to populate the index.
-    let mut edge_grid = SpatialGrid::new(ROUTING_GRID_CELL_SIZE);
-    for index in 0..edges.len() {
-        let mut footprint = route_bboxes[index].expanded(label_reach[index]);
-        for rect in &route_obstacles[index] {
-            footprint.include_rect(rect);
-        }
-        for rect in &endpoint_marker_obstacles[index] {
-            footprint.include_rect(rect);
-        }
-        edge_grid.insert(index, &footprint);
-    }
-    let mut node_grid = SpatialGrid::new(ROUTING_GRID_CELL_SIZE);
-    for (index, node) in node_obstacles.iter().enumerate() {
-        node_grid.insert(index, &BBox::from_rect(node));
-    }
+    // Every obstacle goes into one shared index, so scoring a candidate spot
+    // only visits obstacles right around it rather than everything near the
+    // edge's whole route.
+    let mut index = LabelObstacleIndex::new(
+        &node_obstacles,
+        &endpoint_marker_obstacles,
+        &route_obstacles,
+        edges
+            .iter()
+            .zip(&label_half_widths)
+            .map(|(edge, &half_w)| label_rect(edge.label_x, edge.label_y, half_w))
+            .collect(),
+    );
 
     for _ in 0..EDGE_LABEL_RELAXATION_PASSES {
         let mut changed = false;
 
-        for index in 0..edges.len() {
-            let label_half_w = label_half_widths[index];
-            let query =
-                route_bboxes[index].expanded(label_reach[index] + EDGE_LABEL_COLLISION_MARGIN);
-            let nearby_nodes = node_grid.query_sorted(&query);
-            let nearby_edges = edge_grid.query_sorted(&query);
-
-            // Cards, headings, markers, and other labels are hard; other
-            // lines are soft, so a label may cross one rather than drift off
-            // its own line.
-            let mut hard =
-                Vec::with_capacity(nearby_nodes.len() + nearby_edges.len().saturating_mul(3));
-            let mut soft = Vec::new();
-            for &node_index in &nearby_nodes {
-                hard.push(node_obstacles[node_index]);
-            }
-            hard.extend_from_slice(&endpoint_marker_obstacles[index]);
-
-            for &other_index in &nearby_edges {
-                if other_index == index {
-                    continue;
-                }
-                hard.push(label_rect(
-                    edges[other_index].label_x,
-                    edges[other_index].label_y,
-                    label_half_widths[other_index],
-                ));
-                hard.extend_from_slice(&endpoint_marker_obstacles[other_index]);
-                soft.extend_from_slice(&route_obstacles[other_index]);
-            }
-            // Nearby edges contribute every sample along their whole route;
-            // samples outside the reachable region can never overlap a label.
-            hard.retain(|obstacle| query.intersects_rect(obstacle));
-            soft.retain(|obstacle| query.intersects_rect(obstacle));
-
+        for edge_index in 0..edges.len() {
+            let label_half_w = label_half_widths[edge_index];
             let current_t = estimate_route_parameter(
-                &edges[index].route,
-                (edges[index].label_x, edges[index].label_y),
+                &edges[edge_index].route,
+                (edges[edge_index].label_x, edges[edge_index].label_y),
             );
             let updated = place_label_avoiding(
-                &edges[index].route,
+                &edges[edge_index].route,
                 current_t,
-                &hard,
-                &soft,
+                &mut index.for_edge(
+                    edge_index,
+                    label_reach(label_half_w) + EDGE_LABEL_COLLISION_MARGIN,
+                ),
                 EDGE_LABEL_COLLISION_MARGIN,
                 label_half_w,
             );
 
-            if (updated.0 - edges[index].label_x).abs() > f32::EPSILON
-                || (updated.1 - edges[index].label_y).abs() > f32::EPSILON
+            if (updated.0 - edges[edge_index].label_x).abs() > f32::EPSILON
+                || (updated.1 - edges[edge_index].label_y).abs() > f32::EPSILON
             {
-                edges[index].label_x = updated.0;
-                edges[index].label_y = updated.1;
+                edges[edge_index].label_x = updated.0;
+                edges[edge_index].label_y = updated.1;
+                index.move_label(edge_index, label_rect(updated.0, updated.1, label_half_w));
                 changed = true;
             }
         }

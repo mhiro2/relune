@@ -885,12 +885,20 @@ pub fn build_diff_overlay(
         .map(|enum_type| (enum_type.qualified_name(), enum_type))
         .collect();
 
-    for (names, tables, schema, kind) in [
-        (&diff.added_tables, &after_by_name, after, ChangeKind::Added),
+    let before_targets = FkTargetIndex::new(before);
+    let after_targets = FkTargetIndex::new(after);
+
+    for (names, tables, targets, kind) in [
+        (
+            &diff.added_tables,
+            &after_by_name,
+            &after_targets,
+            ChangeKind::Added,
+        ),
         (
             &diff.removed_tables,
             &before_by_name,
-            before,
+            &before_targets,
             ChangeKind::Removed,
         ),
     ] {
@@ -899,7 +907,7 @@ pub fn build_diff_overlay(
                 &table.stable_id,
                 whole_node_change(kind, "table", table.columns.len(), "columns"),
             );
-            mark_table_edges(&mut overlay, table, schema, kind);
+            mark_table_edges(&mut overlay, table, targets, kind);
         }
     }
 
@@ -910,7 +918,13 @@ pub fn build_diff_overlay(
             .map(|t| t.stable_id.as_str());
 
         if let Some(stable_id) = stable_id {
-            mark_modified_table(&mut overlay, stable_id, table_diff, before, after);
+            mark_modified_table(
+                &mut overlay,
+                stable_id,
+                table_diff,
+                &before_targets,
+                &after_targets,
+            );
         }
     }
 
@@ -1009,12 +1023,13 @@ fn modified_node_change(change_count: usize, details: Vec<String>) -> NodeChange
 fn mark_table_edges(
     overlay: &mut DiagramOverlay,
     table: &Table,
-    schema: &Schema,
+    targets: &FkTargetIndex<'_>,
     kind: ChangeKind,
 ) {
     for fk in &table.foreign_keys {
-        let target_id = resolve_fk_target_stable_id(schema, fk.to_schema.as_deref(), &fk.to_table);
-        let to_id = target_id.as_deref().unwrap_or(&fk.to_table);
+        let to_id = targets
+            .resolve(fk.to_schema.as_deref(), &fk.to_table)
+            .unwrap_or(&fk.to_table);
         overlay.set_edge_change(
             &table.stable_id,
             to_id,
@@ -1074,8 +1089,8 @@ fn mark_modified_table(
     overlay: &mut DiagramOverlay,
     stable_id: &str,
     table_diff: &TableDiff,
-    before: &Schema,
-    after: &Schema,
+    before: &FkTargetIndex<'_>,
+    after: &FkTargetIndex<'_>,
 ) {
     let mut details = mark_column_changes(overlay, stable_id, &table_diff.column_diffs);
     for fk in &table_diff.fk_diffs {
@@ -1102,12 +1117,13 @@ fn mark_modified_table(
         };
         let to_schema = fk_ref.to_schema.as_deref();
         let to_table = fk_ref.to_table.as_str();
-        let target_id = resolve_fk_target_stable_id(after, to_schema, to_table)
-            .or_else(|| resolve_fk_target_stable_id(before, to_schema, to_table))
-            .unwrap_or_else(|| to_table.to_string());
+        let target_id = after
+            .resolve(to_schema, to_table)
+            .or_else(|| before.resolve(to_schema, to_table))
+            .unwrap_or(to_table);
         overlay.set_edge_change(
             stable_id,
-            &target_id,
+            target_id,
             &fk_ref.from_columns,
             &fk_ref.to_columns,
             fk_diff.change_kind,
@@ -1192,28 +1208,60 @@ fn fk_structural_key(fk: &relune_core::ForeignKey) -> String {
     key
 }
 
-/// Resolve a FK target to its `stable_id` within a schema, considering `to_schema`.
-fn resolve_fk_target_stable_id(
-    schema: &Schema,
-    to_schema: Option<&str>,
-    to_table: &str,
-) -> Option<String> {
-    if let Some(schema_name) = to_schema {
-        // Prefer exact schema + table match for multi-schema correctness
-        if let Some(t) = schema
-            .tables
-            .iter()
-            .find(|t| t.schema_name.as_deref() == Some(schema_name) && t.name == to_table)
-        {
-            return Some(t.stable_id.clone());
+/// A schema's tables indexed to resolve FK targets to their `stable_id`.
+/// Each key keeps the first table in schema order, so a lookup returns the
+/// same table a front-to-back scan would.
+struct FkTargetIndex<'a> {
+    tables: &'a [Table],
+    by_schema_and_name: HashMap<(&'a str, &'a str), usize>,
+    by_name: HashMap<&'a str, usize>,
+    by_qualified_name: HashMap<String, usize>,
+}
+
+impl<'a> FkTargetIndex<'a> {
+    fn new(schema: &'a Schema) -> Self {
+        let mut by_schema_and_name = HashMap::with_capacity(schema.tables.len());
+        let mut by_name = HashMap::with_capacity(schema.tables.len());
+        let mut by_qualified_name = HashMap::with_capacity(schema.tables.len());
+        for (position, table) in schema.tables.iter().enumerate() {
+            if let Some(schema_name) = table.schema_name.as_deref() {
+                by_schema_and_name
+                    .entry((schema_name, table.name.as_str()))
+                    .or_insert(position);
+            }
+            by_name.entry(table.name.as_str()).or_insert(position);
+            by_qualified_name
+                .entry(table.qualified_name())
+                .or_insert(position);
+        }
+        Self {
+            tables: &schema.tables,
+            by_schema_and_name,
+            by_name,
+            by_qualified_name,
         }
     }
-    // Fallback: match by name or qualified_name
-    schema
-        .tables
-        .iter()
-        .find(|t| t.name == to_table || t.qualified_name() == to_table)
-        .map(|t| t.stable_id.clone())
+
+    /// Resolves an FK target to its `stable_id`: an exact schema and table
+    /// match when `to_schema` is set, otherwise the first table whose name
+    /// or qualified name equals `to_table`.
+    fn resolve(&self, to_schema: Option<&str>, to_table: &str) -> Option<&'a str> {
+        let exact = to_schema.and_then(|schema_name| {
+            self.by_schema_and_name
+                .get(&(schema_name, to_table))
+                .copied()
+        });
+        let position = exact.or_else(|| {
+            match (
+                self.by_name.get(to_table),
+                self.by_qualified_name.get(to_table),
+            ) {
+                (Some(&by_name), Some(&by_qualified)) => Some(by_name.min(by_qualified)),
+                (by_name, by_qualified) => by_name.or(by_qualified).copied(),
+            }
+        })?;
+        Some(self.tables[position].stable_id.as_str())
+    }
 }
 
 #[cfg(test)]
@@ -2467,6 +2515,30 @@ mod tests {
         assert!(md.contains("active_users"));
         assert!(md.contains("### Modified enums"));
         assert!(md.contains("status"));
+    }
+
+    #[test]
+    fn fk_target_index_matches_first_table_like_a_linear_scan() {
+        let schema = relune_parser_sql::parse_sql_to_schema(
+            "CREATE TABLE public.users (id int PRIMARY KEY);
+             CREATE TABLE auth.users (id int PRIMARY KEY);
+             CREATE TABLE auth.sessions (id int PRIMARY KEY);",
+        )
+        .expect("schema parses");
+        let index = FkTargetIndex::new(&schema);
+
+        // An explicit schema picks that schema's table over an earlier homonym.
+        assert_eq!(index.resolve(Some("auth"), "users"), Some("auth.users"));
+        // Without a schema, the first table with that name wins.
+        assert_eq!(index.resolve(None, "users"), Some("public.users"));
+        // A schema with no such table falls back to name matching.
+        assert_eq!(
+            index.resolve(Some("billing"), "users"),
+            Some("public.users")
+        );
+        // A qualified name matches too.
+        assert_eq!(index.resolve(None, "auth.sessions"), Some("auth.sessions"));
+        assert_eq!(index.resolve(None, "missing"), None);
     }
 
     #[test]
