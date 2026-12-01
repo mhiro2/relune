@@ -754,8 +754,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "product_id",
-          "label_x": 1265.4749755859375,
-          "label_y": 423.6669921875,
+          "label_x": 1265.301025390625,
+          "label_y": 422.9599914550781,
           "nullable": false,
           "route_label_position": [
             1287.112060546875,

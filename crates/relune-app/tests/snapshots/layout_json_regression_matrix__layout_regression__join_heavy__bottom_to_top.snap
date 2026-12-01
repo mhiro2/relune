@@ -37,7 +37,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 3538.35888671875,
+          "label_x": 3531.035888671875,
           "label_y": 1046.0,
           "nullable": false,
           "route_label_position": [
@@ -78,7 +78,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "actor_id",
-          "label_x": 2576.3740234375,
+          "label_x": 2531.6259765625,
           "label_y": 1072.0,
           "nullable": true,
           "route_label_position": [
@@ -168,7 +168,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "uploader_id",
-          "label_x": 2225.23095703125,
+          "label_x": 2195.577880859375,
           "label_y": 1054.0,
           "nullable": false,
           "route_label_position": [
@@ -210,7 +210,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_id",
           "label_x": 1740.0,
-          "label_y": 865.6199951171875,
+          "label_y": 891.1199951171875,
           "nullable": true,
           "route_label_position": [
             1644.0,
@@ -258,8 +258,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 1204.8509521484375,
-          "label_y": 1412.7330322265625,
+          "label_x": 1188.1519775390625,
+          "label_y": 1383.970947265625,
           "nullable": false,
           "route_label_position": [
             1553.72900390625,
@@ -299,7 +299,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "author_id",
-          "label_x": 1372.5250244140625,
+          "label_x": 1372.2679443359375,
           "label_y": 1074.0,
           "nullable": false,
           "route_label_position": [
@@ -381,7 +381,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 2762.552001953125,
+          "label_x": 2750.452880859375,
           "label_y": 1408.0,
           "nullable": false,
           "route_label_position": [
@@ -471,7 +471,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 2122.875,
+          "label_x": 2289.90087890625,
           "label_y": 1036.0,
           "nullable": false,
           "route_label_position": [
@@ -512,7 +512,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "integration_id",
-          "label_x": 2933.991943359375,
+          "label_x": 2929.635986328125,
           "label_y": 1084.0,
           "nullable": false,
           "route_label_position": [
@@ -553,7 +553,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 2317.00390625,
+          "label_x": 2339.345947265625,
           "label_y": 674.0,
           "nullable": false,
           "route_label_position": [
@@ -594,7 +594,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 1922.6309814453125,
+          "label_x": 1915.58203125,
           "label_y": 656.0,
           "nullable": false,
           "route_label_position": [
@@ -644,7 +644,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "team_id",
           "label_x": 2438.556884765625,
-          "label_y": 980.9359741210938,
+          "label_y": 994.5900268554688,
           "nullable": false,
           "route_label_position": [
             2438.556884765625,
@@ -726,7 +726,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "user_id",
           "label_x": 490.6969909667969,
-          "label_y": 1005.1950073242188,
+          "label_y": 1042.2259521484375,
           "nullable": false,
           "route_label_position": [
             684.1749877929688,
@@ -766,7 +766,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 1074.1529541015625,
+          "label_x": 1105.9119873046875,
           "label_y": 1430.0,
           "nullable": false,
           "route_label_position": [
@@ -807,7 +807,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "created_by",
-          "label_x": 440.7879943847656,
+          "label_x": 417.4049987792969,
           "label_y": 1084.0,
           "nullable": true,
           "route_label_position": [
@@ -889,7 +889,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "role_id",
-          "label_x": 3887.64892578125,
+          "label_x": 3890.87890625,
           "label_y": 1064.0,
           "nullable": false,
           "route_label_position": [
@@ -922,7 +922,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "tenant_id",
           "label_x": 2610.652099609375,
-          "label_y": 1405.8330078125,
+          "label_y": 1404.0,
           "nullable": false,
           "route_label_position": [
             2618.652099609375,
@@ -962,7 +962,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 3302.486083984375,
+          "label_x": 3325.2919921875,
           "label_y": 1390.0,
           "nullable": false,
           "route_label_position": [
@@ -1011,8 +1011,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "depends_on_task_id",
-          "label_x": 1649.14599609375,
-          "label_y": 250.33299255371094,
+          "label_x": 1649.154052734375,
+          "label_y": 249.50599670410156,
           "nullable": false,
           "route_label_position": [
             1649.240966796875,
@@ -1060,8 +1060,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "task_id",
-          "label_x": 1649.3489990234375,
-          "label_y": 228.22000122070313,
+          "label_x": 1649.362060546875,
+          "label_y": 226.7740020751953,
           "nullable": false,
           "route_label_position": [
             1649.240966796875,
@@ -1273,7 +1273,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 558.718994140625,
+          "label_x": 930.2750244140625,
           "label_y": 646.0,
           "nullable": false,
           "route_label_position": [
@@ -1315,7 +1315,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "tenant_id",
           "label_x": 1685.0570068359375,
-          "label_y": 1344.6650390625,
+          "label_y": 1385.02197265625,
           "nullable": false,
           "route_label_position": [
             1743.85498046875,
@@ -1412,8 +1412,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "reporter_id",
-          "label_x": 1850.3170166015625,
-          "label_y": 1102.5419921875,
+          "label_x": 1867.35595703125,
+          "label_y": 1103.7989501953125,
           "nullable": true,
           "route_label_position": [
             1847.5570068359375,
@@ -1453,7 +1453,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "team_id",
-          "label_x": 1140.4129638671875,
+          "label_x": 1113.5,
           "label_y": 1054.0,
           "nullable": false,
           "route_label_position": [
@@ -1494,7 +1494,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 937.2319946289063,
+          "label_x": 917.989990234375,
           "label_y": 1074.0,
           "nullable": false,
           "route_label_position": [
@@ -1535,7 +1535,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 2374.06103515625,
+          "label_x": 2224.5029296875,
           "label_y": 1430.0,
           "nullable": false,
           "route_label_position": [
@@ -1633,7 +1633,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "assigned_by",
-          "label_x": 1615.7679443359375,
+          "label_x": 1508.615966796875,
           "label_y": 1064.0,
           "nullable": true,
           "route_label_position": [
@@ -1690,7 +1690,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1496.7099609375,
+          "label_x": 1725.302001953125,
           "label_y": 1064.0,
           "nullable": false,
           "route_label_position": [
@@ -2045,7 +2045,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 3538.35888671875,
+          "label_x": 3531.035888671875,
           "label_y": 1046.0,
           "nullable": false,
           "route_label_position": [
@@ -2086,7 +2086,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "actor_id",
-          "label_x": 2576.3740234375,
+          "label_x": 2531.6259765625,
           "label_y": 1072.0,
           "nullable": true,
           "route_label_position": [
@@ -2176,7 +2176,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "uploader_id",
-          "label_x": 2225.23095703125,
+          "label_x": 2195.577880859375,
           "label_y": 1054.0,
           "nullable": false,
           "route_label_position": [
@@ -2218,7 +2218,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_id",
           "label_x": 1740.0,
-          "label_y": 865.6199951171875,
+          "label_y": 891.1199951171875,
           "nullable": true,
           "route_label_position": [
             1644.0,
@@ -2266,8 +2266,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 1204.8509521484375,
-          "label_y": 1412.7330322265625,
+          "label_x": 1188.1519775390625,
+          "label_y": 1383.970947265625,
           "nullable": false,
           "route_label_position": [
             1553.72900390625,
@@ -2307,7 +2307,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "author_id",
-          "label_x": 1372.5250244140625,
+          "label_x": 1372.2679443359375,
           "label_y": 1074.0,
           "nullable": false,
           "route_label_position": [
@@ -2389,7 +2389,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 2762.552001953125,
+          "label_x": 2750.452880859375,
           "label_y": 1408.0,
           "nullable": false,
           "route_label_position": [
@@ -2479,7 +2479,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 2122.875,
+          "label_x": 2289.90087890625,
           "label_y": 1036.0,
           "nullable": false,
           "route_label_position": [
@@ -2520,7 +2520,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "integration_id",
-          "label_x": 2933.991943359375,
+          "label_x": 2929.635986328125,
           "label_y": 1084.0,
           "nullable": false,
           "route_label_position": [
@@ -2561,7 +2561,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 2317.00390625,
+          "label_x": 2339.345947265625,
           "label_y": 674.0,
           "nullable": false,
           "route_label_position": [
@@ -2602,7 +2602,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 1922.6309814453125,
+          "label_x": 1915.58203125,
           "label_y": 656.0,
           "nullable": false,
           "route_label_position": [
@@ -2652,7 +2652,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "team_id",
           "label_x": 2438.556884765625,
-          "label_y": 980.9359741210938,
+          "label_y": 994.5900268554688,
           "nullable": false,
           "route_label_position": [
             2438.556884765625,
@@ -2734,7 +2734,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "user_id",
           "label_x": 490.6969909667969,
-          "label_y": 1005.1950073242188,
+          "label_y": 1042.2259521484375,
           "nullable": false,
           "route_label_position": [
             684.1749877929688,
@@ -2774,7 +2774,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 1074.1529541015625,
+          "label_x": 1105.9119873046875,
           "label_y": 1430.0,
           "nullable": false,
           "route_label_position": [
@@ -2815,7 +2815,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "created_by",
-          "label_x": 440.7879943847656,
+          "label_x": 417.4049987792969,
           "label_y": 1084.0,
           "nullable": true,
           "route_label_position": [
@@ -2897,7 +2897,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "role_id",
-          "label_x": 3887.64892578125,
+          "label_x": 3890.87890625,
           "label_y": 1064.0,
           "nullable": false,
           "route_label_position": [
@@ -2930,7 +2930,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "tenant_id",
           "label_x": 2610.652099609375,
-          "label_y": 1405.8330078125,
+          "label_y": 1404.0,
           "nullable": false,
           "route_label_position": [
             2618.652099609375,
@@ -2970,7 +2970,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 3302.486083984375,
+          "label_x": 3325.2919921875,
           "label_y": 1390.0,
           "nullable": false,
           "route_label_position": [
@@ -3019,8 +3019,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "depends_on_task_id",
-          "label_x": 1649.14599609375,
-          "label_y": 250.33299255371094,
+          "label_x": 1649.154052734375,
+          "label_y": 249.50599670410156,
           "nullable": false,
           "route_label_position": [
             1649.240966796875,
@@ -3068,8 +3068,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "task_id",
-          "label_x": 1649.3489990234375,
-          "label_y": 228.22000122070313,
+          "label_x": 1649.362060546875,
+          "label_y": 226.7740020751953,
           "nullable": false,
           "route_label_position": [
             1649.240966796875,
@@ -3281,7 +3281,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 558.718994140625,
+          "label_x": 930.2750244140625,
           "label_y": 646.0,
           "nullable": false,
           "route_label_position": [
@@ -3323,7 +3323,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "tenant_id",
           "label_x": 1685.0570068359375,
-          "label_y": 1344.6650390625,
+          "label_y": 1385.02197265625,
           "nullable": false,
           "route_label_position": [
             1743.85498046875,
@@ -3420,8 +3420,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "reporter_id",
-          "label_x": 1850.3170166015625,
-          "label_y": 1102.5419921875,
+          "label_x": 1867.35595703125,
+          "label_y": 1103.7989501953125,
           "nullable": true,
           "route_label_position": [
             1847.5570068359375,
@@ -3461,7 +3461,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "team_id",
-          "label_x": 1140.4129638671875,
+          "label_x": 1113.5,
           "label_y": 1054.0,
           "nullable": false,
           "route_label_position": [
@@ -3502,7 +3502,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 937.2319946289063,
+          "label_x": 917.989990234375,
           "label_y": 1074.0,
           "nullable": false,
           "route_label_position": [
@@ -3543,7 +3543,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 2374.06103515625,
+          "label_x": 2224.5029296875,
           "label_y": 1430.0,
           "nullable": false,
           "route_label_position": [
@@ -3641,7 +3641,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "assigned_by",
-          "label_x": 1615.7679443359375,
+          "label_x": 1508.615966796875,
           "label_y": 1064.0,
           "nullable": true,
           "route_label_position": [
@@ -3698,7 +3698,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1496.7099609375,
+          "label_x": 1725.302001953125,
           "label_y": 1064.0,
           "nullable": false,
           "route_label_position": [
@@ -4036,8 +4036,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 3487.884033203125,
-          "label_y": 1162.6669921875,
+          "label_x": 3468.653076171875,
+          "label_y": 1170.0999755859375,
           "nullable": false,
           "route_label_position": [
             3295.575927734375,
@@ -4068,8 +4068,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "actor_id",
-          "label_x": 2970.681884765625,
-          "label_y": 1051.5,
+          "label_x": 2888.7529296875,
+          "label_y": 1055.0,
           "nullable": true,
           "route_label_position": [
             2678.075927734375,
@@ -4100,8 +4100,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 2655.544921875,
-          "label_y": 1144.0830078125,
+          "label_x": 2655.583984375,
+          "label_y": 1143.3399658203125,
           "nullable": false,
           "route_label_position": [
             2650.575927734375,
@@ -4132,8 +4132,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "uploader_id",
-          "label_x": 2345.7880859375,
-          "label_y": 1039.0,
+          "label_x": 2334.080078125,
+          "label_y": 1040.0,
           "nullable": false,
           "route_label_position": [
             2053.075927734375,
@@ -4205,8 +4205,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 1723.7879638671875,
-          "label_y": 1125.5,
+          "label_x": 1734.9200439453125,
+          "label_y": 1129.9599609375,
           "nullable": false,
           "route_label_position": [
             2002.0760498046875,
@@ -4237,8 +4237,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "author_id",
-          "label_x": 1391.7039794921875,
-          "label_y": 1069.3330078125,
+          "label_x": 1391.344970703125,
+          "label_y": 1070.0,
           "nullable": false,
           "route_label_position": [
             1394.5760498046875,
@@ -4269,8 +4269,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "integration_type_id",
-          "label_x": 3624.408935546875,
-          "label_y": 1426.0,
+          "label_x": 3609.138916015625,
+          "label_y": 1423.3599853515625,
           "nullable": false,
           "route_label_position": [
             3659.114013671875,
@@ -4365,8 +4365,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 2804.5380859375,
-          "label_y": 1039.0,
+          "label_x": 2786.97998046875,
+          "label_y": 1040.0,
           "nullable": false,
           "route_label_position": [
             2365.575927734375,
@@ -4397,8 +4397,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "integration_id",
-          "label_x": 3008.346923828125,
-          "label_y": 828.1669921875,
+          "label_x": 3017.239013671875,
+          "label_y": 839.5999755859375,
           "nullable": false,
           "route_label_position": [
             3040.10498046875,
@@ -4429,8 +4429,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 1972.5379638671875,
-          "label_y": 664.6669921875,
+          "label_x": 1929.886962890625,
+          "label_y": 666.7000122070313,
           "nullable": false,
           "route_label_position": [
             1546.029052734375,
@@ -4461,8 +4461,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "project_id",
-          "label_x": 1819.9410400390625,
-          "label_y": 649.4169921875,
+          "label_x": 1776.76904296875,
+          "label_y": 652.0599975585938,
           "nullable": false,
           "route_label_position": [
             1238.779052734375,
@@ -4493,8 +4493,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "team_id",
-          "label_x": 2161.804931640625,
-          "label_y": 864.8330078125,
+          "label_x": 2163.361083984375,
+          "label_y": 860.97998046875,
           "nullable": false,
           "route_label_position": [
             2142.35498046875,
@@ -4557,8 +4557,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 865.135009765625,
-          "label_y": 848.5830078125,
+          "label_x": 874.666015625,
+          "label_y": 854.2999877929688,
           "nullable": false,
           "route_label_position": [
             899.1749877929688,
@@ -4589,8 +4589,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 1096.0570068359375,
-          "label_y": 1181.25,
+          "label_x": 1107.43798828125,
+          "label_y": 1183.47998046875,
           "nullable": false,
           "route_label_position": [
             1380.5760498046875,
@@ -4653,8 +4653,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "permission_id",
-          "label_x": 4105.65283203125,
-          "label_y": 1206.0,
+          "label_x": 4075.662109375,
+          "label_y": 1223.9200439453125,
           "nullable": false,
           "route_label_position": [
             3998.5380859375,
@@ -4781,8 +4781,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "depends_on_task_id",
-          "label_x": 1713.2099609375,
-          "label_y": 248.5240020751953,
+          "label_x": 1713.2120361328125,
+          "label_y": 247.8560028076172,
           "nullable": false,
           "route_label_position": [
             1661.240966796875,
@@ -4813,8 +4813,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "task_id",
-          "label_x": 1609.2559814453125,
-          "label_y": 235.7310028076172,
+          "label_x": 1609.258056640625,
+          "label_y": 235.23199462890625,
           "nullable": false,
           "route_label_position": [
             1637.240966796875,
@@ -4941,8 +4941,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1169.050048828125,
-          "label_y": 613.5,
+          "label_x": 1172.89697265625,
+          "label_y": 624.280029296875,
           "nullable": false,
           "route_label_position": [
             1182.7879638671875,
@@ -5005,8 +5005,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "tenant_id",
-          "label_x": 2206.321044921875,
-          "label_y": 1111.6669921875,
+          "label_x": 2212.278076171875,
+          "label_y": 1117.239990234375,
           "nullable": false,
           "route_label_position": [
             2131.85498046875,
@@ -5037,8 +5037,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "assignee_id",
-          "label_x": 1546.18798828125,
-          "label_y": 731.9849853515625,
+          "label_x": 1540.3680419921875,
+          "label_y": 743.4169921875,
           "nullable": true,
           "route_label_position": [
             1512.35498046875,
@@ -5069,8 +5069,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "reporter_id",
-          "label_x": 1650.800048828125,
-          "label_y": 722.2039794921875,
+          "label_x": 1642.178955078125,
+          "label_y": 730.166015625,
           "nullable": true,
           "route_label_position": [
             1534.35498046875,
@@ -5101,8 +5101,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "team_id",
-          "label_x": 1650.498046875,
-          "label_y": 1144.9730224609375,
+          "label_x": 1631.2039794921875,
+          "label_y": 1141.8399658203125,
           "nullable": false,
           "route_label_position": [
             1422.8260498046875,
@@ -5133,8 +5133,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1050.35498046875,
-          "label_y": 1071.6070556640625,
+          "label_x": 1041.0479736328125,
+          "label_y": 1069.7740478515625,
           "nullable": false,
           "route_label_position": [
             1073.8260498046875,
@@ -5229,8 +5229,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "assigned_by",
-          "label_x": 1830.0159912109375,
-          "label_y": 1049.6669921875,
+          "label_x": 1824.072998046875,
+          "label_y": 1050.6669921875,
           "nullable": true,
           "route_label_position": [
             1744.8260498046875,
@@ -5261,8 +5261,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1916.5150146484375,
-          "label_y": 1030.6669921875,
+          "label_x": 1906.738037109375,
+          "label_y": 1032.3330078125,
           "nullable": false,
           "route_label_position": [
             1720.969970703125,

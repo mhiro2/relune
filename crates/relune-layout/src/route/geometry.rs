@@ -216,6 +216,46 @@ pub fn point_along_route(route: &EdgeRoute, t: f32) -> (f32, f32) {
     point_along_polyline(&route_points(route), t)
 }
 
+/// Projects `point` onto the route: the parameter `t` (0..1, a fraction of
+/// arc length as in [`point_along_route`]) of the closest point on the
+/// route, and the distance to it.
+///
+/// Ties go to the earliest segment, so a point level with a corner maps to
+/// the corner itself.
+#[must_use]
+pub(crate) fn project_onto_route(route: &EdgeRoute, point: (f32, f32)) -> (f32, f32) {
+    let points = route_points(route);
+    let mut travelled = 0.0;
+    let mut best_distance = f32::INFINITY;
+    let mut best_length = 0.0;
+
+    for w in points.windows(2) {
+        let dx = w[1].0 - w[0].0;
+        let dy = w[1].1 - w[0].1;
+        let seg_len = dx.hypot(dy);
+        let along = if seg_len > 0.0 {
+            ((point.0 - w[0].0).mul_add(dx, (point.1 - w[0].1) * dy) / seg_len).clamp(0.0, seg_len)
+        } else {
+            0.0
+        };
+        let frac = if seg_len > 0.0 { along / seg_len } else { 0.0 };
+        let distance =
+            (dx.mul_add(frac, w[0].0) - point.0).hypot(dy.mul_add(frac, w[0].1) - point.1);
+        if distance < best_distance {
+            best_distance = distance;
+            best_length = travelled + along;
+        }
+        travelled += seg_len;
+    }
+
+    if travelled > 0.0 {
+        (best_length / travelled, best_distance)
+    } else {
+        let start = points[0];
+        (0.0, (start.0 - point.0).hypot(start.1 - point.1))
+    }
+}
+
 /// Compute a point at fraction `t` (0..1) of total arc length along a polyline.
 fn point_along_polyline(points: &[(f32, f32)], t: f32) -> (f32, f32) {
     if points.len() < 2 {
@@ -280,5 +320,61 @@ mod shortest_segment_tests {
             ..route
         };
         assert!((shortest_backbone_segment_length(&reversed) - 20.0).abs() < 0.01);
+    }
+}
+
+#[cfg(test)]
+mod route_projection_tests {
+    use super::{EdgeRoute, point_along_route, project_onto_route};
+    use relune_core::layout::RouteStyle;
+
+    /// An L-shaped route: 100 right, then 100 down.
+    fn l_route() -> EdgeRoute {
+        EdgeRoute {
+            x1: 0.0,
+            y1: 0.0,
+            x2: 100.0,
+            y2: 100.0,
+            control_points: vec![(100.0, 0.0)],
+            style: RouteStyle::Orthogonal,
+            label_position: (100.0, 0.0),
+        }
+    }
+
+    #[test]
+    fn project_onto_route_inverts_point_along_route() {
+        let route = l_route();
+        for t in [0.0, 0.13, 0.37, 0.5, 0.71, 1.0] {
+            let (projected, distance) = project_onto_route(&route, point_along_route(&route, t));
+            assert!((projected - t).abs() < 1e-5, "t = {t}");
+            assert!(distance < 1e-4, "t = {t}");
+        }
+    }
+
+    #[test]
+    fn project_onto_route_handles_points_beside_the_route() {
+        let route = l_route();
+        let (t, distance) = project_onto_route(&route, (40.0, 7.0));
+        assert!((t - 0.2).abs() < 1e-5 && (distance - 7.0).abs() < 1e-4);
+        let (t, distance) = project_onto_route(&route, (91.0, 60.0));
+        assert!((t - 0.8).abs() < 1e-5 && (distance - 9.0).abs() < 1e-4);
+        // Past the corner on the outside, the corner itself is closest.
+        let (t, distance) = project_onto_route(&route, (130.0, -40.0));
+        assert!((t - 0.5).abs() < 1e-5 && (distance - 50.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn project_onto_route_handles_a_zero_length_route() {
+        let route = EdgeRoute {
+            x1: 5.0,
+            y1: 5.0,
+            x2: 5.0,
+            y2: 5.0,
+            control_points: Vec::new(),
+            style: RouteStyle::Straight,
+            label_position: (5.0, 5.0),
+        };
+        let (t, distance) = project_onto_route(&route, (8.0, 9.0));
+        assert!(t.abs() < f32::EPSILON && (distance - 5.0).abs() < 1e-4);
     }
 }

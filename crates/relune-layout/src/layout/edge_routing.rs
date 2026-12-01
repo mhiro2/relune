@@ -18,8 +18,9 @@ use crate::port::{
 use crate::route::{
     AttachmentSide, BORDER_OUTSET, ChannelAxis, LABEL_HALF_H, Rect, approximate_route_length,
     detour_around_obstacles_with_endpoint_sizes, estimate_label_half_width, nudge_label,
-    point_along_route, rebuild_route_from_points, route_edge_with_assigned_ports, route_points,
-    route_self_loop_at_rows, sample_route_obstacles, step_from_attachment,
+    point_along_route, project_onto_route, rebuild_route_from_points,
+    route_edge_with_assigned_ports, route_points, route_self_loop_at_rows, sample_route_obstacles,
+    step_from_attachment,
 };
 
 use super::label_obstacles::{LabelObstacleIndex, LabelObstacles, SliceObstacles, overlap_area};
@@ -413,7 +414,7 @@ fn finalize_routed_edge(
     let preferred_t = if lane_total > 1 && !source_edge.is_self_loop {
         parallel_label_parameter(&source_edge.from, &source_edge.to, lane_index, lane_total)
     } else {
-        estimate_route_parameter(&draft.route, label_pos)
+        project_onto_route(&draft.route, label_pos).0
     };
     let (label_x, label_y) = place_label_on_route(
         &draft.route,
@@ -2200,23 +2201,9 @@ fn place_label_avoiding(
     margin: f32,
     label_half_w: f32,
 ) -> (f32, f32) {
-    let points = route_points(route);
-    let bends: Vec<Rect> = points
-        .iter()
-        .skip(1)
-        .take(points.len().saturating_sub(2))
-        .map(|&(x, y)| Rect {
-            x: x - LABEL_BEND_HALF_SIZE,
-            y: y - LABEL_BEND_HALF_SIZE,
-            w: LABEL_BEND_HALF_SIZE * 2.0,
-            h: LABEL_BEND_HALF_SIZE * 2.0,
-        })
-        .collect();
-    let mut cost = |center: (f32, f32)| {
-        let label = label_rect(center.0, center.1, label_half_w);
-        let (hard, soft) = obstacles.overlap(label, margin);
-        (hard, soft + overlap_area(label, &bends, 0.0))
-    };
+    let bends = route_bend_obstacles(route);
+    let mut cost =
+        |center: (f32, f32)| label_spot_cost(obstacles, &bends, center, margin, label_half_w);
 
     let mut ranked: Vec<LabelSpot> = Vec::new();
     for t in label_candidate_parameters(preferred_t) {
@@ -2282,6 +2269,64 @@ fn place_label_avoiding(
 /// parameter along the route.
 type LabelSpot = ((f32, f32), (f32, f32), f32);
 
+/// Small boxes around each bend of `route`, which its own label keeps clear of.
+fn route_bend_obstacles(route: &EdgeRoute) -> Vec<Rect> {
+    let points = route_points(route);
+    points
+        .iter()
+        .skip(1)
+        .take(points.len().saturating_sub(2))
+        .map(|&(x, y)| Rect {
+            x: x - LABEL_BEND_HALF_SIZE,
+            y: y - LABEL_BEND_HALF_SIZE,
+            w: LABEL_BEND_HALF_SIZE * 2.0,
+            h: LABEL_BEND_HALF_SIZE * 2.0,
+        })
+        .collect()
+}
+
+/// Hard and soft overlap of a label centred at `center`; the label's own
+/// `bends` count as soft.
+fn label_spot_cost(
+    obstacles: &mut impl LabelObstacles,
+    bends: &[Rect],
+    center: (f32, f32),
+    margin: f32,
+    label_half_w: f32,
+) -> (f32, f32) {
+    let label = label_rect(center.0, center.1, label_half_w);
+    let (hard, soft) = obstacles.overlap(label, margin);
+    (hard, soft + overlap_area(label, bends, 0.0))
+}
+
+/// Distance from its route within which a label counts as sitting on it.
+const LABEL_ON_ROUTE_TOLERANCE: f32 = 0.5;
+
+/// Re-places a label that already sits at `current` during relaxation.
+///
+/// A label that sits on its route and is already clear (no hard or soft
+/// overlap, own bends included) stays put. Any other label is searched for
+/// again starting from the point on its route closest to where it sits, so
+/// the spot it holds on the route is the first candidate and wins ties, and
+/// a label nudged beside its line finds the same spot again unless its
+/// surroundings changed.
+pub(super) fn relax_label(
+    route: &EdgeRoute,
+    current: (f32, f32),
+    obstacles: &mut impl LabelObstacles,
+    margin: f32,
+    label_half_w: f32,
+) -> (f32, f32) {
+    let (current_t, distance) = project_onto_route(route, current);
+    if distance <= LABEL_ON_ROUTE_TOLERANCE {
+        let bends = route_bend_obstacles(route);
+        if label_spot_cost(obstacles, &bends, current, margin, label_half_w) == (0.0, 0.0) {
+            return current;
+        }
+    }
+    place_label_avoiding(route, current_t, obstacles, margin, label_half_w)
+}
+
 /// Unit normal of the route around parameter `t`.
 fn route_normal_at(route: &EdgeRoute, t: f32) -> (f32, f32) {
     let before = point_along_route(route, (t - 0.01).max(0.0));
@@ -2293,23 +2338,6 @@ fn route_normal_at(route: &EdgeRoute, t: f32) -> (f32, f32) {
     } else {
         (-dy / length, dx / length)
     }
-}
-
-fn estimate_route_parameter(route: &EdgeRoute, point: (f32, f32)) -> f32 {
-    let samples = 24usize;
-    let mut best_t = 0.5;
-    let mut best_distance = f32::MAX;
-    #[allow(clippy::cast_precision_loss)]
-    for index in 0..=samples {
-        let t = index as f32 / samples as f32;
-        let candidate = point_along_route(route, t);
-        let distance = (candidate.0 - point.0).hypot(candidate.1 - point.1);
-        if distance < best_distance {
-            best_distance = distance;
-            best_t = t;
-        }
-    }
-    best_t
 }
 
 #[allow(clippy::too_many_lines)] // Obstacle setup plus the relaxation loop read most clearly together.
@@ -2379,13 +2407,9 @@ fn resolve_edge_label_collisions(
 
         for edge_index in 0..edges.len() {
             let label_half_w = label_half_widths[edge_index];
-            let current_t = estimate_route_parameter(
+            let updated = relax_label(
                 &edges[edge_index].route,
                 (edges[edge_index].label_x, edges[edge_index].label_y),
-            );
-            let updated = place_label_avoiding(
-                &edges[edge_index].route,
-                current_t,
                 &mut index.for_edge(
                     edge_index,
                     label_reach(label_half_w) + EDGE_LABEL_COLLISION_MARGIN,

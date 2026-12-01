@@ -119,7 +119,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1160.2900390625,
+          "label_x": 1156.198974609375,
           "label_y": 127.0,
           "nullable": false,
           "route_label_position": [
@@ -295,7 +295,7 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1160.2900390625,
+          "label_x": 1156.198974609375,
           "label_y": 127.0,
           "nullable": false,
           "route_label_position": [
@@ -372,8 +372,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "post_id",
-          "label_x": 608.1669921875,
-          "label_y": 124.46600341796875,
+          "label_x": 581.25,
+          "label_y": 122.5739974975586,
           "nullable": false,
           "route_label_position": [
             549.0,
@@ -404,8 +404,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1190.56103515625,
-          "label_y": 117.41000366210938,
+          "label_x": 650.0999755859375,
+          "label_y": 142.05599975585938,
           "nullable": false,
           "route_label_position": [
             874.5,
@@ -436,8 +436,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "user_id",
-          "label_x": 1273.991943359375,
-          "label_y": 148.40699768066406,
+          "label_x": 1276.3590087890625,
+          "label_y": 148.59800720214844,
           "nullable": false,
           "route_label_position": [
             1200.0,

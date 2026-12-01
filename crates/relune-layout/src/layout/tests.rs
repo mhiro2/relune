@@ -8,13 +8,14 @@ use super::edge_routing::{
     bypass_channel_lane_count, channel_candidates, channel_search_plan,
     edge_endpoint_marker_obstacles, edge_route_obstacle_spacing, label_rect,
     obstacle_aware_channel_for_edge, parallel_label_parameter, place_label_on_route,
-    rank_axis_bounds, rect_overlaps_any, route_edges, route_edges_with_diagnostics,
+    rank_axis_bounds, rect_overlaps_any, relax_label, route_edges, route_edges_with_diagnostics,
     route_obstacle_hit_count,
 };
 use super::force::{
     FORCE_CONNECTED_NODE_GAP, force_layout_canonical_config, force_pair_axis_gaps,
     resolve_force_overlaps, rows_from_primary_bands,
 };
+use super::label_obstacles::SliceObstacles;
 use super::spacing::{build_positioned_node, fit_canvas_to_content};
 use super::*;
 use crate::channel::ChannelCandidateClass;
@@ -70,6 +71,79 @@ fn test_place_label_on_route_avoids_foreign_key_endpoint_markers() {
     assert!(
         placed.0 > 450.0,
         "label should move away from the source Crow's Foot marker, got {placed:?}"
+    );
+}
+
+/// A straight route 400 long, so a label at `x` sits at `t = x / 400`.
+fn straight_label_route() -> EdgeRoute {
+    EdgeRoute {
+        x1: 0.0,
+        y1: 0.0,
+        x2: 400.0,
+        y2: 0.0,
+        control_points: Vec::new(),
+        style: RouteStyle::Straight,
+        label_position: (200.0, 0.0),
+    }
+}
+
+#[test]
+fn relax_label_keeps_a_clear_label_in_place() {
+    // t = 0.37 lies between the old 25-sample grid points (0.333 and 0.375),
+    // which used to pull the label onto a sample on every pass.
+    let route = straight_label_route();
+    let current = (148.0, 0.0);
+    let relaxed = relax_label(
+        &route,
+        current,
+        &mut SliceObstacles {
+            hard: &[],
+            soft: &[],
+        },
+        4.0,
+        estimate_label_half_width("ref_id"),
+    );
+    assert_eq!(relaxed, current);
+}
+
+#[test]
+fn relax_label_moves_a_blocked_label_to_a_clear_spot_on_its_route() {
+    let route = straight_label_route();
+    let label_half_w = estimate_label_half_width("ref_id");
+    let blocker = [Rect {
+        x: 140.0,
+        y: -6.0,
+        w: 16.0,
+        h: 12.0,
+    }];
+    let relaxed = relax_label(
+        &route,
+        (148.0, 0.0),
+        &mut SliceObstacles {
+            hard: &blocker,
+            soft: &[],
+        },
+        4.0,
+        label_half_w,
+    );
+    assert!(
+        relaxed.1.abs() < f32::EPSILON,
+        "label left its route: {relaxed:?}"
+    );
+    assert!(
+        !rect_overlaps_any(
+            label_rect(relaxed.0, relaxed.1, label_half_w),
+            &blocker,
+            4.0
+        ),
+        "label still overlaps the blocker: {relaxed:?}"
+    );
+    // The slide starts at the label's own t = 0.37 and first clears the
+    // blocker four steps back, at t = 0.25. Starting from the nearest old
+    // sample (t = 0.375) would have landed at x = 102 instead.
+    assert!(
+        (relaxed.0 - 100.0).abs() < 0.5,
+        "label should slide from its own spot, got {relaxed:?}"
     );
 }
 
