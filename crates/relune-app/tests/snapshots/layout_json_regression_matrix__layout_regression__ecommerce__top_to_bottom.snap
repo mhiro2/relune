@@ -202,7 +202,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "customer_id",
           "label_x": 180.5,
-          "label_y": 333.0469970703125,
+          "label_y": 344.8999938964844,
           "nullable": false,
           "route_label_position": [
             229.5,
@@ -284,7 +284,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "product_id",
           "label_x": 1495.9000244140625,
-          "label_y": 374.3330078125,
+          "label_y": 371.95001220703125,
           "nullable": false,
           "route_label_position": [
             1470.4000244140625,
@@ -586,7 +586,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "customer_id",
           "label_x": 180.5,
-          "label_y": 333.0469970703125,
+          "label_y": 344.8999938964844,
           "nullable": false,
           "route_label_position": [
             229.5,
@@ -668,7 +668,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "product_id",
           "label_x": 1495.9000244140625,
-          "label_y": 374.3330078125,
+          "label_y": 371.95001220703125,
           "nullable": false,
           "route_label_position": [
             1470.4000244140625,
@@ -893,8 +893,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "product_id",
-          "label_x": 1144.0169677734375,
-          "label_y": 556.6669921875,
+          "label_x": 1137.3759765625,
+          "label_y": 562.6400146484375,
           "nullable": false,
           "route_label_position": [
             1120.300048828125,

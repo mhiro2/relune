@@ -120,7 +120,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "cycle_a_id",
           "label_x": 524.5999755859375,
-          "label_y": 124.53299713134766,
+          "label_y": 128.0240020751953,
           "nullable": true,
           "route_label_position": [
             524.5999755859375,
@@ -201,8 +201,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "fk_departments_lead_project",
-          "label_x": 534.5999755859375,
-          "label_y": 605.2329711914063,
+          "label_x": 520.4580078125,
+          "label_y": 584.8579711914063,
           "nullable": true,
           "route_label_position": [
             534.5999755859375,
@@ -325,7 +325,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_org_id",
           "label_x": 2317.60009765625,
-          "label_y": 446.1669921875,
+          "label_y": 447.5199890136719,
           "nullable": true,
           "route_label_position": [
             2265.60009765625,
@@ -448,7 +448,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_comment_id",
           "label_x": 2329.60009765625,
-          "label_y": 704.1669921875,
+          "label_y": 705.52001953125,
           "nullable": true,
           "route_label_position": [
             2265.60009765625,
@@ -772,7 +772,7 @@ expression: snapshot
           "is_self_loop": false,
           "label": "cycle_a_id",
           "label_x": 524.5999755859375,
-          "label_y": 124.53299713134766,
+          "label_y": 128.0240020751953,
           "nullable": true,
           "route_label_position": [
             524.5999755859375,
@@ -853,8 +853,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "fk_departments_lead_project",
-          "label_x": 534.5999755859375,
-          "label_y": 605.2329711914063,
+          "label_x": 520.4580078125,
+          "label_y": 584.8579711914063,
           "nullable": true,
           "route_label_position": [
             534.5999755859375,
@@ -977,7 +977,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_org_id",
           "label_x": 2317.60009765625,
-          "label_y": 446.1669921875,
+          "label_y": 447.5199890136719,
           "nullable": true,
           "route_label_position": [
             2265.60009765625,
@@ -1100,7 +1100,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_comment_id",
           "label_x": 2329.60009765625,
-          "label_y": 704.1669921875,
+          "label_y": 705.52001953125,
           "nullable": true,
           "route_label_position": [
             2265.60009765625,
@@ -1365,8 +1365,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "cycle_c_id",
-          "label_x": 557.469970703125,
-          "label_y": 157.35299682617188,
+          "label_x": 554.5919799804688,
+          "label_y": 157.49899291992188,
           "nullable": true,
           "route_label_position": [
             838.7000122070313,
@@ -1397,8 +1397,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "cycle_a_id",
-          "label_x": 513.3330078125,
-          "label_y": 123.33300018310547,
+          "label_x": 511.6319885253906,
+          "label_y": 123.04000091552734,
           "nullable": true,
           "route_label_position": [
             534.5999755859375,
@@ -1429,8 +1429,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "cycle_b_id",
-          "label_x": 1164.0670166015625,
-          "label_y": 130.66700744628906,
+          "label_x": 1165.7679443359375,
+          "label_y": 130.9600067138672,
           "nullable": true,
           "route_label_position": [
             1142.800048828125,
@@ -1461,8 +1461,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "fk_departments_lead_project",
-          "label_x": 516.02099609375,
-          "label_y": 698.7789916992188,
+          "label_x": 536.64501953125,
+          "label_y": 594.2869873046875,
           "nullable": true,
           "route_label_position": [
             534.5999755859375,
@@ -1576,7 +1576,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_org_id",
           "label_x": 2317.60009765625,
-          "label_y": 446.1669921875,
+          "label_y": 447.5199890136719,
           "nullable": true,
           "route_label_position": [
             2265.60009765625,
@@ -1607,8 +1607,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "department_id",
-          "label_x": 492.0669860839844,
-          "label_y": 628.3330078125,
+          "label_x": 577.1329956054688,
+          "label_y": 635.6669921875,
           "nullable": false,
           "route_label_position": [
             534.5999755859375,
@@ -1639,8 +1639,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "fk_teams_organization",
-          "label_x": 1159.9520263671875,
-          "label_y": 394.7919921875,
+          "label_x": 1154.6829833984375,
+          "label_y": 385.8630065917969,
           "nullable": false,
           "route_label_position": [
             1130.800048828125,
@@ -1681,7 +1681,7 @@ expression: snapshot
           "is_self_loop": true,
           "label": "parent_comment_id",
           "label_x": 2329.60009765625,
-          "label_y": 704.1669921875,
+          "label_y": 705.52001953125,
           "nullable": true,
           "route_label_position": [
             2265.60009765625,
@@ -1712,8 +1712,8 @@ expression: snapshot
           ],
           "is_self_loop": false,
           "label": "fk_users_default_team",
-          "label_x": 1126.5,
-          "label_y": 361.1669921875,
+          "label_x": 1123.6219482421875,
+          "label_y": 361.3500061035156,
           "nullable": true,
           "route_label_position": [
             838.7000122070313,
