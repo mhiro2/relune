@@ -41,7 +41,7 @@ jobs:
         run: brew install zig
       - name: Install cargo-zigbuild
         # The tool version follows the install-action pin that Dependabot bumps.
-        uses: taiki-e/install-action@v2.90.6
+        uses: taiki-e/install-action@v2.90.8
         with:
           tool: cargo-zigbuild
       - name: Add Rust targets
@@ -52,7 +52,7 @@ jobs:
           x86_64-unknown-linux-musl
           aarch64-unknown-linux-musl
       - name: Install Syft
-        uses: anchore/sbom-action/download-syft@v0.24.3
+        uses: anchore/sbom-action/download-syft@v0.24.4
       - name: Create/update draft release and upload assets
         uses: goreleaser/goreleaser-action@v7.3.0
         with:
