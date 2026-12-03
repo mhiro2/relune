@@ -69,6 +69,12 @@ debug = false
 lto = "thin"
 strip = true
 
+# Build scripts and proc-macros only run on the build host and never ship.
+# Stripping proc-macro dylibs can make macOS reject them at dlopen
+# ("mis-aligned LINKEDIT string pool"), so keep them unstripped.
+[profile.release.build-override]
+strip = false
+
 # Size-oriented profile for the browser WASM bundle (used by wasm-pack).
 [profile.wasm-release]
 inherits = "release"
