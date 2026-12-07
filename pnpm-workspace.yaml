@@ -13,14 +13,22 @@ catalog:
 
 blockExoticSubdeps: true
 minimumReleaseAge: 10080
+# Fail instead of skipping the age check when the registry omits publish times
+minimumReleaseAgeIgnoreMissingTime: false
 strictDepBuilds: true
 trustPolicy: no-downgrade
-# Keep pnpm-lock.yaml as a single YAML document. GitHub's dependency graph only
-# reads the first document, so the environment document pnpm adds would hide
-# every real dependency from Dependabot alerts. CI pins the pnpm version through
-# pnpm/action-setup. Remove once this is fixed:
+# pnpm 12 otherwise prepends an environment document (packageManagerDependencies)
+# to pnpm-lock.yaml, and GitHub's dependency graph reads only that first
+# document, which drops every npm dependency from Dependabot alerts.
+# `ignore` is the only value that keeps the single-document lockfile; the
+# trade-off is that pnpm no longer switches to the `packageManager` pin locally
+# (CI still pins via pnpm/setup). Remove once this is fixed:
 # https://github.com/dependabot/dependabot-core/issues/15904
 pmOnFail: ignore
+
+# Do not link agent skills shipped by dependencies into agent skill directories
+skills:
+  dirs: []
 
 allowBuilds:
   esbuild: true
