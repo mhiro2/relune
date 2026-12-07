@@ -33,18 +33,11 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2.9.3
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6.1.1
+      - name: Setup pnpm with runtime
+        uses: pnpm/setup@v3.2.0
         with:
-          package_json_file: package.json
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: package.json
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - name: Install frontend packages
-        run: pnpm install --frozen-lockfile
+          cache: true
+          require-lockfile: true
       - name: Check formatting
         run: make fmt-check
       - name: Run lint
@@ -109,18 +102,11 @@ jobs:
         uses: taiki-e/install-action@v2.90.8
         with:
           tool: wasm-pack
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6.1.1
+      - name: Setup pnpm with runtime
+        uses: pnpm/setup@v3.2.0
         with:
-          package_json_file: package.json
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: package.json
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - name: Install playground packages
-        run: pnpm install --frozen-lockfile
+          cache: true
+          require-lockfile: true
       - name: Test and build playground
         run: make test-playground
 

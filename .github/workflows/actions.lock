@@ -8,7 +8,7 @@ workflows:
         - 'actions/setup-node@v7.1.0'
         - 'dtolnay/rust-toolchain@master'
         - 'k1low/octocov-action@v1.5.2'
-        - 'pnpm/action-setup@v6.1.1'
+        - 'pnpm/setup@v3.2.0'
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2.90.8'
     '.github/workflows/dogfood-review.yaml':
@@ -21,10 +21,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/configure-pages@v6.0.0'
         - 'actions/deploy-pages@v5.0.1'
-        - 'actions/setup-node@v7.1.0'
         - 'actions/upload-pages-artifact@v5.0.0'
         - 'dtolnay/rust-toolchain@master'
-        - 'pnpm/action-setup@v6.1.1'
+        - 'pnpm/setup@v3.2.0'
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2.90.8'
     '.github/workflows/release.yaml':
@@ -113,11 +112,11 @@ dependencies:
         commit: 'sha1-b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad'
         owner_id: 18365890
         repo_id: 256447541
-    'pnpm/action-setup@v6.1.1':
-        ref: 'v6.1.1'
-        commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
+    'pnpm/setup@v3.2.0':
+        ref: 'v3.2.0'
+        commit: 'sha1-731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
         owner_id: 21320719
-        repo_id: 262289747
+        repo_id: 1235693694
     'swatinem/rust-cache@v2.9.3':
         ref: 'v2.9.3'
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
