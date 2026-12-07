@@ -33,7 +33,7 @@ importers:
   .:
     devDependencies:
       node:
-        specifier: runtime:^24.14.1
+        specifier: runtime:^24.23.0
         version: runtime:24.23.0
 
   crates/relune-render-html:
@@ -104,7 +104,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.1(@types/node@26.6.2)(happy-dom@20.14.5)(vite@8.3.8(@types/node@26.6.2)(esbuild@0.28.2))
+        version: 5.1.1(@types/node@26.6.2)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.2)(esbuild@0.28.2))
 
 packages:
 
@@ -928,10 +928,6 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
-
-  happy-dom@20.14.5:
-    resolution: {integrity: sha512-x/RzkpWO40bTjIoT30iQtt64FLLmH/iRcUCN2X//bLx7H3ifkdfPXyqsro/OYtqzIAhiLMMA7mmiOR9C3NOKjQ==}
-    engines: {node: '>=20.0.0'}
 
   happy-dom@21.0.4:
     resolution: {integrity: sha512-tFm+GaLBgo6o0awHnvHaNoraVo27qJ+2tZEtZ+cIa08hXbeitrxAJajLI05hsUy/2/YTKcUjQYzHe5mCcraLBw==}
@@ -1868,20 +1864,6 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  happy-dom@20.14.5:
-    dependencies:
-      '@types/node': 26.6.2
-      '@types/whatwg-mimetype': 3.0.2
-      '@types/ws': 8.18.1
-      buffer-image-size: 0.6.4
-      entities: 7.0.1
-      whatwg-mimetype: 3.0.0
-      ws: 8.21.3
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-    optional: true
-
   happy-dom@21.0.4:
     dependencies:
       '@types/node': 26.6.2
@@ -2098,28 +2080,6 @@ snapshots:
       '@types/node': 26.6.2
       esbuild: 0.28.2
       fsevents: 2.3.3
-
-  vitest@5.1.1(@types/node@26.6.2)(happy-dom@20.14.5)(vite@8.3.8(@types/node@26.6.2)(esbuild@0.28.2)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.1(vite@8.3.8(@types/node@26.6.2)(esbuild@0.28.2))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.3
-      tinyexec: 1.3.1
-      tinyglobby: 0.2.17
-      vite: 8.3.8(@types/node@26.6.2)(esbuild@0.28.2)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@types/node': 26.6.2
-      happy-dom: 20.14.5
-    transitivePeerDependencies:
-      - msw
 
   vitest@5.1.1(@types/node@26.6.2)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.2)(esbuild@0.28.2)):
     dependencies:
