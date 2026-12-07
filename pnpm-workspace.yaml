@@ -13,6 +13,8 @@ catalog:
 
 blockExoticSubdeps: true
 minimumReleaseAge: 10080
+# Fail instead of skipping the age check when the registry omits publish times
+minimumReleaseAgeIgnoreMissingTime: false
 strictDepBuilds: true
 trustPolicy: no-downgrade
 # pnpm 12 otherwise prepends an environment document (packageManagerDependencies)
@@ -23,6 +25,10 @@ trustPolicy: no-downgrade
 # (CI still pins via pnpm/setup). Remove once this is fixed:
 # https://github.com/dependabot/dependabot-core/issues/15904
 pmOnFail: ignore
+
+# Do not link agent skills shipped by dependencies into agent skill directories
+skills:
+  dirs: []
 
 allowBuilds:
   esbuild: true
