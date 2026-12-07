@@ -87,4 +87,75 @@ mod tests {
             assert_eq!(escape_xml_attribute(input), expected, "{input}");
         }
     }
+
+    mod properties {
+        use super::*;
+        use proptest::prelude::*;
+        use proptest::sample::select;
+
+        /// Mixes markup and control characters into arbitrary text.
+        fn text() -> impl Strategy<Value = String> {
+            prop::collection::vec(
+                prop_oneof![
+                    select(
+                        &[
+                            '&', '<', '>', '"', '\'', ';', '#', '\t', '\n', '\r', '\0', '\u{1f}',
+                            '\u{fffe}', '\u{ffff}'
+                        ][..]
+                    ),
+                    any::<char>(),
+                ],
+                0..32,
+            )
+            .prop_map(|chars| chars.into_iter().collect())
+        }
+
+        /// What an XML parser reads back from escaped text: forbidden
+        /// characters are replaced, then line ends are normalized to `\n`.
+        fn parsed_text(input: &str) -> String {
+            input
+                .chars()
+                .map(|ch| {
+                    if is_forbidden_in_xml(ch) {
+                        char::REPLACEMENT_CHARACTER
+                    } else {
+                        ch
+                    }
+                })
+                .collect::<String>()
+                .replace("\r\n", "\n")
+                .replace('\r', "\n")
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig::with_cases(256))]
+
+            #[test]
+            fn escaped_text_parses_back_to_the_input(input in text()) {
+                let xml = format!("<t>{}</t>", escape_xml_text(&input));
+                let document = roxmltree::Document::parse(&xml)
+                    .map_err(|error| TestCaseError::fail(format!("{xml:?}: {error}")))?;
+                let element = document.root_element();
+                prop_assert!(element.children().all(|child| child.is_text()), "{xml:?}");
+                // roxmltree leaves a `\r` before an entity reference as is, so
+                // line ends are normalized on the parsed side too.
+                let text: String = element.children().filter_map(|child| child.text()).collect();
+                prop_assert_eq!(parsed_text(&text), parsed_text(&input));
+            }
+
+            #[test]
+            fn escaped_attributes_parse_back_to_the_input(input in text()) {
+                let escaped = escape_xml_attribute(&input);
+                // Attribute-value normalization turns each whitespace
+                // character into a space once line ends are normalized.
+                let expected = parsed_text(&input).replace(['\t', '\n'], " ");
+                for quote in ['"', '\''] {
+                    let xml = format!("<t a={quote}{escaped}{quote}/>");
+                    let document = roxmltree::Document::parse(&xml)
+                        .map_err(|error| TestCaseError::fail(format!("{xml:?}: {error}")))?;
+                    prop_assert_eq!(document.root_element().attribute("a"), Some(expected.as_str()));
+                }
+            }
+        }
+    }
 }

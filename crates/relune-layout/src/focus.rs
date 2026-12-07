@@ -443,4 +443,162 @@ mod tests {
             } if from == "ghost" && to == "users"
         ));
     }
+
+    mod properties {
+        use super::*;
+        use proptest::prelude::*;
+        use relune_core::{Column, ColumnId, ForeignKey, ReferentialAction, Table, TableId};
+        use std::collections::VecDeque;
+
+        const MAX_TABLES: usize = 10;
+
+        fn table_name(index: usize) -> String {
+            format!("t{index}")
+        }
+
+        /// Tables `t0..tn` with foreign keys given as `(from, to)` indexes;
+        /// self references, cycles, and parallel keys are all allowed.
+        fn schema(table_count: usize, references: &[(usize, usize)]) -> Schema {
+            let column = |id: usize, name: String| Column {
+                id: ColumnId(u64::try_from(id).unwrap()),
+                name,
+                data_type: "int".to_string(),
+                nullable: false,
+                is_primary_key: false,
+                comment: None,
+                enum_values: None,
+                semantics: relune_core::ColumnSemantics::default(),
+            };
+            let tables = (0..table_count)
+                .map(|index| {
+                    let outgoing: Vec<usize> = references
+                        .iter()
+                        .filter(|&&(from, _)| from == index)
+                        .map(|&(_, to)| to)
+                        .collect();
+                    let mut columns = vec![column(1, "id".to_string())];
+                    columns
+                        .extend((0..outgoing.len()).map(|i| column(i + 2, format!("ref_{i}_id"))));
+                    Table {
+                        id: TableId(u64::try_from(index + 1).unwrap()),
+                        stable_id: table_name(index),
+                        schema_name: None,
+                        name: table_name(index),
+                        columns,
+                        foreign_keys: outgoing
+                            .iter()
+                            .enumerate()
+                            .map(|(i, &to)| ForeignKey {
+                                name: None,
+                                from_columns: vec![format!("ref_{i}_id")],
+                                to_schema: None,
+                                to_table: table_name(to),
+                                to_columns: vec!["id".to_string()],
+                                on_delete: ReferentialAction::NoAction,
+                                on_update: ReferentialAction::NoAction,
+                            })
+                            .collect(),
+                        indexes: vec![],
+                        primary_key_name: None,
+                        check_constraints: Vec::new(),
+                        comment: None,
+                    }
+                })
+                .collect();
+            Schema {
+                tables,
+                views: vec![],
+                enums: vec![],
+            }
+        }
+
+        /// Undirected breadth-first distances over the foreign keys.
+        fn tables_within(
+            table_count: usize,
+            references: &[(usize, usize)],
+            target: usize,
+            depth: usize,
+        ) -> BTreeSet<String> {
+            let mut distance = vec![usize::MAX; table_count];
+            distance[target] = 0;
+            let mut queue = VecDeque::from([target]);
+            while let Some(current) = queue.pop_front() {
+                for &(from, to) in references {
+                    let neighbor = if from == current {
+                        to
+                    } else if to == current {
+                        from
+                    } else {
+                        continue;
+                    };
+                    if distance[neighbor] == usize::MAX {
+                        distance[neighbor] = distance[current] + 1;
+                        queue.push_back(neighbor);
+                    }
+                }
+            }
+            (0..table_count)
+                .filter(|&index| distance[index] <= depth)
+                .map(table_name)
+                .collect()
+        }
+
+        fn focus_case() -> impl Strategy<Value = (usize, Vec<(usize, usize)>, usize, u32)> {
+            (1..=MAX_TABLES).prop_flat_map(|table_count| {
+                (
+                    Just(table_count),
+                    prop::collection::vec((0..table_count, 0..table_count), 0..2 * table_count),
+                    0..table_count,
+                    0_u32..5,
+                )
+            })
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig::with_cases(256))]
+
+            #[test]
+            fn focus_keeps_exactly_the_tables_within_depth_and_their_edges(
+                (table_count, references, target, depth) in focus_case(),
+            ) {
+                let graph = LayoutGraphBuilder::new().build(&schema(table_count, &references));
+                let focused = FocusExtractor
+                    .extract(&graph, &FocusSpec::new(table_name(target), depth))
+                    .unwrap();
+
+                let ids: BTreeSet<String> = focused.nodes.iter().map(|node| node.id.clone()).collect();
+                prop_assert_eq!(
+                    &ids,
+                    &tables_within(table_count, &references, target, depth as usize)
+                );
+                for (index, node) in focused.nodes.iter().enumerate() {
+                    prop_assert_eq!(focused.node_index.get(&node.id), Some(&index));
+                    prop_assert_eq!(focused.reverse_index.get(&index), Some(&node.id));
+                }
+
+                let expected_edges: Vec<(&str, &str)> = graph
+                    .edges
+                    .iter()
+                    .filter(|edge| ids.contains(&edge.from) && ids.contains(&edge.to))
+                    .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+                    .collect();
+                let edges: Vec<(&str, &str)> = focused
+                    .edges
+                    .iter()
+                    .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+                    .collect();
+                prop_assert_eq!(edges, expected_edges);
+
+                let wider = FocusExtractor
+                    .extract(&graph, &FocusSpec::new(table_name(target), depth + 1))
+                    .unwrap();
+                prop_assert!(
+                    focused.nodes.iter().all(|node| wider.node_index.contains_key(&node.id)),
+                    "depth {} is not contained in depth {}",
+                    depth,
+                    depth + 1
+                );
+            }
+        }
+    }
 }

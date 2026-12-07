@@ -178,4 +178,140 @@ mod tests {
             "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt; "
         );
     }
+
+    mod properties {
+        use super::*;
+        use proptest::prelude::*;
+        use proptest::sample::select;
+
+        /// Mixes Markdown punctuation, block markers, and line breaks into
+        /// arbitrary text.
+        fn markdown_text() -> impl Strategy<Value = String> {
+            prop::collection::vec(
+                prop_oneof![
+                    3 => select(INLINE_SPECIAL),
+                    3 => select(&['a', 'Z', '1', '-', '+', '=', '.', ')', ' ', '\n', '\r', '\t', '\u{7}', 'é'][..]),
+                    1 => any::<char>(),
+                ],
+                0..24,
+            )
+            .prop_map(|chars| chars.into_iter().collect())
+        }
+
+        /// Undoes backslash escapes, flagging which characters were escaped.
+        fn unescape(escaped: &str) -> Vec<(char, bool)> {
+            let mut chars = escaped.chars();
+            let mut decoded = Vec::new();
+            while let Some(c) = chars.next() {
+                if c == '\\' {
+                    decoded.push((chars.next().expect("no dangling backslash"), true));
+                } else {
+                    decoded.push((c, false));
+                }
+            }
+            decoded
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig::with_cases(256))]
+
+            #[test]
+            fn text_stays_inline_and_unescapes_to_the_input(value in markdown_text()) {
+                let escaped = text(&value);
+                prop_assert!(!escaped.chars().any(char::is_control), "{escaped:?}");
+
+                let decoded = unescape(&escaped);
+                let plain: String = decoded.iter().map(|&(c, _)| c).collect();
+                let flat = single_line(&value);
+                prop_assert_eq!(plain.as_str(), flat.trim());
+
+                let is_alphanumeric_at =
+                    |i: Option<usize>| i.and_then(|i| decoded.get(i)).is_some_and(|&(c, _)| c.is_alphanumeric());
+                for (i, &(c, was_escaped)) in decoded.iter().enumerate() {
+                    let intraword_underscore = c == '_'
+                        && is_alphanumeric_at(i.checked_sub(1))
+                        && is_alphanumeric_at(Some(i + 1));
+                    prop_assert!(
+                        was_escaped || !INLINE_SPECIAL.contains(&c) || intraword_underscore,
+                        "unescaped {c:?} in {escaped:?}"
+                    );
+                }
+
+                // Nothing may start a list item, block quote, or setext underline.
+                if let Some(&(first, was_escaped)) = decoded.first() {
+                    prop_assert!(was_escaped || !matches!(first, '-' | '+' | '='), "{escaped:?}");
+                }
+                let digits = decoded.iter().take_while(|&&(c, escaped)| !escaped && c.is_ascii_digit()).count();
+                if digits > 0 && let Some(&(marker, was_escaped)) = decoded.get(digits) {
+                    prop_assert!(was_escaped || !matches!(marker, '.' | ')'), "{escaped:?}");
+                }
+            }
+
+            #[test]
+            fn code_span_holds_exactly_the_flattened_value(value in markdown_text()) {
+                let span = code(&value);
+                let flat = single_line(&value);
+                if flat.is_empty() {
+                    prop_assert_eq!(span, "<code></code>");
+                    return Ok(());
+                }
+                prop_assert!(!span.contains(['\n', '\r']), "{span:?}");
+
+                // Decode as CommonMark does: the opening run is closed only by
+                // a run of the same length, then one padding space is removed
+                // from each side unless the content is all spaces.
+                let fence_len = span.chars().take_while(|&c| c == '`').count();
+                let content = &span[fence_len..span.len() - fence_len];
+                prop_assert_eq!(&span[span.len() - fence_len..], "`".repeat(fence_len));
+                prop_assert!(max_backtick_run(content) < fence_len, "{span:?}");
+                prop_assert!(!content.starts_with('`') && !content.ends_with('`'), "{span:?}");
+                let content = if content.len() >= 2
+                    && content.starts_with(' ')
+                    && content.ends_with(' ')
+                    && !content.chars().all(|c| c == ' ')
+                {
+                    &content[1..content.len() - 1]
+                } else {
+                    content
+                };
+                prop_assert_eq!(content, flat.as_ref());
+            }
+
+            #[test]
+            fn fenced_code_body_cannot_close_the_fence(
+                info in "[a-z]{0,5}",
+                body in markdown_text(),
+            ) {
+                let block = fenced_code(&info, &body);
+                let lines: Vec<&str> = block.split('\n').collect();
+                prop_assert!(lines.len() >= 3, "{block:?}");
+
+                let fence = lines[lines.len() - 1];
+                prop_assert!(fence.len() >= 3 && fence.chars().all(|c| c == '`'), "{block:?}");
+                prop_assert_eq!(lines[0], format!("{fence}{info}"));
+                let interior = lines[1..lines.len() - 1].join("\n");
+                prop_assert!(!interior.contains(fence), "{block:?}");
+                prop_assert!(
+                    !interior.chars().any(|c| c.is_control() && c != '\n' && c != '\t'),
+                    "{block:?}"
+                );
+                if !body.chars().any(|c| c.is_control() && c != '\n' && c != '\t') {
+                    prop_assert_eq!(interior, body.trim_end_matches('\n'));
+                }
+            }
+
+            #[test]
+            fn html_escapes_markup_and_decodes_to_the_flattened_value(value in markdown_text()) {
+                let escaped = html(&value);
+                prop_assert!(!escaped.contains(['<', '>', '"']), "{escaped:?}");
+                prop_assert!(!escaped.chars().any(char::is_control), "{escaped:?}");
+                let decoded = escaped
+                    .replace("&lt;", "<")
+                    .replace("&gt;", ">")
+                    .replace("&quot;", "\"")
+                    .replace("&amp;", "&");
+                prop_assert_eq!(decoded, single_line(&value));
+            }
+        }
+    }
 }

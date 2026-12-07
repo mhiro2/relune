@@ -6,6 +6,7 @@
 
 use proptest::prelude::*;
 use proptest::sample::select;
+use relune_core::diff::DiffSummary;
 use relune_core::export::{
     ColumnExport, EnumExport, ForeignKeyExport, ImportError, IndexExport, SchemaExport,
     TableExport, ViewExport, export_schema, import_schema,
@@ -329,6 +330,25 @@ fn import_json(export: &SchemaExport) -> Result<Schema, ImportError> {
     import_schema(&parsed)
 }
 
+fn sorted<'a>(names: impl IntoIterator<Item = &'a String>) -> Vec<&'a str> {
+    let mut names: Vec<&str> = names.into_iter().map(String::as_str).collect();
+    names.sort_unstable();
+    names
+}
+
+/// The summary `diff_schemas` must report with the two schemas swapped.
+const fn mirrored(summary: &DiffSummary) -> DiffSummary {
+    DiffSummary {
+        tables_added: summary.tables_removed,
+        tables_removed: summary.tables_added,
+        views_added: summary.views_removed,
+        views_removed: summary.views_added,
+        enums_added: summary.enums_removed,
+        enums_removed: summary.enums_added,
+        ..*summary
+    }
+}
+
 const DIALECTS: [EffectiveDialect; 4] = [
     EffectiveDialect::Auto,
     EffectiveDialect::Postgres,
@@ -350,6 +370,34 @@ proptest! {
         let _ = schema.validate();
         prop_assert_eq!(export_schema(&schema), export);
         prop_assert!(diff_schemas(&schema, &schema).is_empty());
+    }
+
+    #[test]
+    fn diff_mirrors_when_the_schemas_swap(
+        before in accepted_schema_export(),
+        after in accepted_schema_export(),
+    ) {
+        let before = import_json(&before).expect("accepted documents import");
+        let after = import_json(&after).expect("accepted documents import");
+        let forward = diff_schemas(&before, &after);
+        let backward = diff_schemas(&after, &before);
+
+        prop_assert_eq!(sorted(&forward.added_tables), sorted(&backward.removed_tables));
+        prop_assert_eq!(sorted(&forward.removed_tables), sorted(&backward.added_tables));
+        prop_assert_eq!(sorted(&forward.added_views), sorted(&backward.removed_views));
+        prop_assert_eq!(sorted(&forward.removed_views), sorted(&backward.added_views));
+        prop_assert_eq!(sorted(&forward.added_enums), sorted(&backward.removed_enums));
+        prop_assert_eq!(sorted(&forward.removed_enums), sorted(&backward.added_enums));
+        // Tables pair up by stable id and are labelled with the newer name,
+        // which a hand-edited id can keep across a rename.
+        prop_assert_eq!(
+            sorted(forward.modified_tables.iter().map(|table| &table.stable_id)),
+            sorted(backward.modified_tables.iter().map(|table| &table.stable_id))
+        );
+        // Views and enums pair up by a case-insensitive identity that treats
+        // an empty schema as none, and are labelled with the newer spelling,
+        // so the mirrored summary counts are what must agree for them.
+        prop_assert_eq!(mirrored(&forward.summary), backward.summary);
     }
 
     #[test]

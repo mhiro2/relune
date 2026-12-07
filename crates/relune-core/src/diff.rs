@@ -2810,4 +2810,83 @@ mod tests {
             "s = $$Active$$ or s = $t$It's$t$ or n = $1"
         );
     }
+
+    mod normalize_sql_case_properties {
+        use super::*;
+        use proptest::prelude::*;
+        use proptest::sample::select;
+
+        /// A run of SQL text: bare words and operators, or a quoted literal or
+        /// identifier whose content must survive normalization byte for byte.
+        #[derive(Debug, Clone)]
+        enum Segment {
+            Bare(String),
+            Quoted { quote: char, content: String },
+            Dollar { tag: &'static str, content: String },
+        }
+
+        impl Segment {
+            fn render(&self, bare: impl Fn(&str) -> String) -> String {
+                match self {
+                    Self::Bare(text) => bare(text),
+                    // A doubled quote escapes the quote inside the literal.
+                    Self::Quoted { quote, content } => {
+                        let doubled = format!("{quote}{quote}");
+                        format!("{quote}{}{quote}", content.replace(*quote, &doubled))
+                    }
+                    Self::Dollar { tag, content } => format!("${tag}${content}${tag}$"),
+                }
+            }
+        }
+
+        fn words(pool: &'static [&'static str]) -> impl Strategy<Value = String> {
+            prop::collection::vec(select(pool), 1..4).prop_map(|words| words.concat())
+        }
+
+        fn segment() -> impl Strategy<Value = Segment> {
+            // Bare text never holds a quote or a `$` other than a positional
+            // parameter, which is not a dollar-quote tag.
+            const BARE: &[&str] = &[
+                "WHERE", "Status", " ", "=", "and", "x1", "(", ")", "ΣΑΣ", "İ", " $1 ",
+            ];
+            const CONTENT: &[&str] = &["Active", "It", "'", "\"", " ", "ÉÀ", "$", "", "x"];
+            prop_oneof![
+                3 => words(BARE).prop_map(Segment::Bare),
+                2 => (select(&['\'', '"'][..]), words(CONTENT))
+                    .prop_map(|(quote, content)| Segment::Quoted { quote, content }),
+                1 => (select(&["", "t", "Tag"][..]), words(CONTENT))
+                    .prop_map(|(tag, content)| Segment::Dollar { tag, content: content.replace('$', "") }),
+            ]
+        }
+
+        fn render(segments: &[Segment], bare: impl Fn(&str) -> String + Copy) -> String {
+            segments
+                .iter()
+                .map(|segment| segment.render(bare))
+                .collect()
+        }
+
+        fn lowercase(text: &str) -> String {
+            text.chars().flat_map(char::to_lowercase).collect()
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig::with_cases(256))]
+
+            #[test]
+            fn folds_case_only_outside_quotes(segments in prop::collection::vec(segment(), 0..8)) {
+                let sql = render(&segments, str::to_string);
+                let expected = render(&segments, lowercase);
+                prop_assert_eq!(normalize_sql_case(&sql), expected.trim());
+                let shouted = render(&segments, str::to_uppercase);
+                prop_assert_eq!(normalize_sql_case(&shouted), normalize_sql_case(&sql));
+            }
+
+            #[test]
+            fn is_idempotent_and_total(text in "\\PC{0,40}") {
+                let once = normalize_sql_case(&text);
+                prop_assert_eq!(normalize_sql_case(&once), once);
+            }
+        }
+    }
 }
