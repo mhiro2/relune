@@ -45,9 +45,10 @@ pub fn escape_json_for_script(json: &str) -> String {
         } else if b == b'<' && bytes.get(i + 1..i + 4) == Some(b"!--") {
             // Emit a JSON `\uXXXX` escape for `<` so the HTML parser never sees
             // `<!--`, while `JSON.parse` still recovers the original character.
+            // The dashes are scanned again so `<!-->` also loses its `-->`.
             out.push_str(&json[copy_from..i]);
-            out.push_str("\\u003C!--");
-            i += "<!--".len();
+            out.push_str("\\u003C");
+            i += 1;
             copy_from = i;
         } else if b == b'-' && bytes.get(i + 1..i + 3) == Some(b"->") {
             // Same approach for `-->`: escape `>` so the runtime string is unchanged.
@@ -323,6 +324,13 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_str(&escaped).expect("valid JSON");
         assert_eq!(parsed["a"], "<!--");
         assert_eq!(parsed["b"], "-->");
+    }
+
+    #[test]
+    fn test_escape_json_neutralizes_comment_opener_that_shares_its_closer() {
+        // `<!-->` holds both delimiters, sharing the dashes between them.
+        let escaped = escape_json_for_script(r#"{"a": "<!-->"}"#);
+        assert_eq!(escaped, r#"{"a": "\u003C!--\u003E"}"#);
     }
 
     #[test]
@@ -813,5 +821,64 @@ mod tests {
             html.contains(&format!("<h1>{escaped}</h1>")),
             "h1 heading should contain escaped special characters"
         );
+    }
+
+    mod properties {
+        use super::*;
+        use proptest::prelude::*;
+        use proptest::sample::select;
+
+        /// Splices script end tags and comment delimiters, in any casing,
+        /// into text that also carries JSON escapes and arbitrary characters.
+        fn hostile_text() -> impl Strategy<Value = String> {
+            prop::collection::vec(
+                prop_oneof![
+                    select(
+                        &[
+                            "</script",
+                            "</SCRIPT>",
+                            "</sCrIpT foo>",
+                            "<!--",
+                            "-->",
+                            "--->",
+                            "<",
+                            "/",
+                            "-",
+                            ">",
+                            "\\",
+                            "\"",
+                            "\n",
+                            "\u{2028}",
+                        ][..]
+                    )
+                    .prop_map(str::to_string),
+                    any::<char>().prop_map(String::from),
+                ],
+                0..16,
+            )
+            .prop_map(|parts| parts.concat())
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig::with_cases(256))]
+
+            #[test]
+            fn escaped_json_cannot_leave_the_script_and_parses_back(
+                key in hostile_text(),
+                value in hostile_text(),
+                items in prop::collection::vec(hostile_text(), 0..3),
+            ) {
+                let original = serde_json::json!({ key: { "value": value, "items": items } });
+                let escaped = escape_json_for_script(&serde_json::to_string(&original).unwrap());
+
+                let lowered = escaped.to_ascii_lowercase();
+                prop_assert!(!lowered.contains("</script"), "{escaped}");
+                prop_assert!(!escaped.contains("<!--"), "{escaped}");
+                prop_assert!(!escaped.contains("-->"), "{escaped}");
+                let parsed: serde_json::Value = serde_json::from_str(&escaped)
+                    .map_err(|error| TestCaseError::fail(format!("{escaped}: {error}")))?;
+                prop_assert_eq!(parsed, original);
+            }
+        }
     }
 }
