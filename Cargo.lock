@@ -2260,6 +2260,7 @@ version = "0.13.0"
 dependencies = [
  "insta",
  "libc",
+ "proptest",
  "relune-core",
  "relune-introspect",
  "relune-layout",
@@ -2321,6 +2322,7 @@ dependencies = [
 name = "relune-introspect"
 version = "0.13.0"
 dependencies = [
+ "proptest",
  "relune-core",
  "relune-parser-sql",
  "serde",
@@ -2367,6 +2369,7 @@ version = "0.13.0"
 dependencies = [
  "base64 0.23.1",
  "insta",
+ "proptest",
  "relune-core",
  "relune-layout",
  "relune-render-svg",
@@ -2396,6 +2399,8 @@ dependencies = [
 name = "relune-render-theme"
 version = "0.13.0"
 dependencies = [
+ "proptest",
+ "roxmltree 0.21.2",
  "serde",
  "serde_json",
 ]

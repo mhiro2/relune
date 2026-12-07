@@ -229,4 +229,155 @@ mod tests {
         assert!(!matches_table_pattern(&patterns, "app.tmp_1", "tmp_1"));
         assert!(!matches_table_pattern(&[], "users", "users"));
     }
+
+    mod properties {
+        use super::*;
+        use proptest::prelude::*;
+        use proptest::sample::select;
+
+        /// A small alphabet full of glob metacharacters, so generated values
+        /// and literals collide with pattern syntax.
+        const ALPHABET: &[char] = &['a', 'b', 'c', '*', '?', '[', ']', '-', '!', '^', '\\', 'é'];
+
+        /// One element of a pattern, written independently of the tokenizer.
+        #[derive(Debug, Clone)]
+        enum Piece {
+            Literal(char),
+            AnyChar,
+            AnySequence,
+            Class {
+                negated: bool,
+                ranges: Vec<(char, char)>,
+            },
+        }
+
+        impl Piece {
+            fn render(&self, out: &mut String) {
+                // Escaping every metacharacter keeps the rendering unambiguous.
+                let push_literal = |out: &mut String, c: char| {
+                    if matches!(c, '*' | '?' | '[' | ']' | '-' | '!' | '^' | '\\') {
+                        out.push('\\');
+                    }
+                    out.push(c);
+                };
+                match self {
+                    Self::Literal(c) => push_literal(out, *c),
+                    Self::AnyChar => out.push('?'),
+                    Self::AnySequence => out.push('*'),
+                    Self::Class { negated, ranges } => {
+                        out.push('[');
+                        if *negated {
+                            out.push('!');
+                        }
+                        for &(lo, hi) in ranges {
+                            push_literal(out, lo);
+                            if lo != hi {
+                                out.push('-');
+                                push_literal(out, hi);
+                            }
+                        }
+                        out.push(']');
+                    }
+                }
+            }
+
+            fn matches(&self, c: char) -> bool {
+                match self {
+                    Self::Literal(expected) => *expected == c,
+                    Self::AnyChar => true,
+                    Self::AnySequence => unreachable!("handled by the oracle"),
+                    Self::Class { negated, ranges } => {
+                        ranges.iter().any(|&(lo, hi)| lo <= c && c <= hi) != *negated
+                    }
+                }
+            }
+        }
+
+        fn piece() -> impl Strategy<Value = Piece> {
+            let character = || select(ALPHABET);
+            prop_oneof![
+                4 => character().prop_map(Piece::Literal),
+                1 => Just(Piece::AnyChar),
+                2 => Just(Piece::AnySequence),
+                2 => (any::<bool>(), prop::collection::vec((character(), character()), 1..3))
+                    .prop_map(|(negated, ranges)| Piece::Class { negated, ranges }),
+            ]
+        }
+
+        fn value() -> impl Strategy<Value = Vec<char>> {
+            prop::collection::vec(select(ALPHABET), 0..8)
+        }
+
+        /// Plain recursive matcher, exponential but obviously correct.
+        fn oracle(pieces: &[Piece], value: &[char]) -> bool {
+            match pieces.split_first() {
+                None => value.is_empty(),
+                Some((Piece::AnySequence, rest)) => {
+                    (0..=value.len()).any(|skip| oracle(rest, &value[skip..]))
+                }
+                Some((piece, rest)) => value
+                    .split_first()
+                    .is_some_and(|(c, tail)| piece.matches(*c) && oracle(rest, tail)),
+            }
+        }
+
+        /// Builds a value the pieces must match, picking from `choices`.
+        fn matching_value(pieces: &[Piece], choices: &[char]) -> Option<String> {
+            let mut out = String::new();
+            for (i, piece) in pieces.iter().enumerate() {
+                let pick = choices[i % choices.len()];
+                match piece {
+                    Piece::AnySequence => {}
+                    Piece::Literal(c) => out.push(*c),
+                    Piece::AnyChar => out.push(pick),
+                    Piece::Class { .. } => {
+                        out.push(ALPHABET.iter().copied().find(|&c| piece.matches(c))?);
+                    }
+                }
+            }
+            Some(out)
+        }
+
+        fn render(pieces: &[Piece]) -> String {
+            let mut pattern = String::new();
+            for piece in pieces {
+                piece.render(&mut pattern);
+            }
+            pattern
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig::with_cases(512))]
+
+            #[test]
+            fn glob_match_agrees_with_a_recursive_oracle(
+                pieces in prop::collection::vec(piece(), 0..6),
+                value in value(),
+            ) {
+                let pattern = render(&pieces);
+                let text: String = value.iter().collect();
+                prop_assert_eq!(glob_match(&pattern, &text), oracle(&pieces, &value), "{} vs {}", pattern, text);
+            }
+
+            #[test]
+            fn glob_match_accepts_values_built_from_the_pattern(
+                pieces in prop::collection::vec(piece(), 0..6),
+                choices in prop::collection::vec(select(ALPHABET), 1..4),
+            ) {
+                let pattern = render(&pieces);
+                if let Some(text) = matching_value(&pieces, &choices) {
+                    prop_assert!(glob_match(&pattern, &text), "{pattern} should match {text}");
+                }
+            }
+
+            #[test]
+            fn escaped_literals_match_only_themselves(value in value(), other in value()) {
+                let pattern = render(&value.iter().copied().map(Piece::Literal).collect::<Vec<_>>());
+                let value: String = value.into_iter().collect();
+                let other: String = other.into_iter().collect();
+                prop_assert!(glob_match(&pattern, &value));
+                prop_assert_eq!(glob_match(&pattern, &other), value == other);
+            }
+        }
+    }
 }
