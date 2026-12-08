@@ -41,7 +41,7 @@ jobs:
         run: brew install zig
       - name: Install cargo-zigbuild
         # The tool version follows the install-action pin that Dependabot bumps.
-        uses: taiki-e/install-action@v2.90.8
+        uses: taiki-e/install-action@v2.90.12
         with:
           tool: cargo-zigbuild
       - name: Add Rust targets
