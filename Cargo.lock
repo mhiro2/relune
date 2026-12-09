@@ -2256,7 +2256,7 @@ checksum = "dc897dd8d9e8bd1ed8cdad82b5966c3e0ecae09fb1907d58efaa013543185d0a"
 
 [[package]]
 name = "relune-app"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "insta",
  "libc",
@@ -2281,7 +2281,7 @@ dependencies = [
 
 [[package]]
 name = "relune-cli"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -2308,7 +2308,7 @@ dependencies = [
 
 [[package]]
 name = "relune-core"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "petgraph",
  "proptest",
@@ -2321,7 +2321,7 @@ dependencies = [
 
 [[package]]
 name = "relune-introspect"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "proptest",
  "relune-core",
@@ -2338,7 +2338,7 @@ dependencies = [
 
 [[package]]
 name = "relune-layout"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "insta",
  "petgraph",
@@ -2353,7 +2353,7 @@ dependencies = [
 
 [[package]]
 name = "relune-parser-sql"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "insta",
  "proptest",
@@ -2366,7 +2366,7 @@ dependencies = [
 
 [[package]]
 name = "relune-render-html"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "base64 0.23.1",
  "insta",
@@ -2382,7 +2382,7 @@ dependencies = [
 
 [[package]]
 name = "relune-render-svg"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "insta",
  "relune-core",
@@ -2398,7 +2398,7 @@ dependencies = [
 
 [[package]]
 name = "relune-render-theme"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "proptest",
  "roxmltree 0.21.2",
@@ -2408,7 +2408,7 @@ dependencies = [
 
 [[package]]
 name = "relune-testkit"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "insta",
  "relune-core",
@@ -2419,7 +2419,7 @@ dependencies = [
 
 [[package]]
 name = "relune-wasm"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
