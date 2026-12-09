@@ -31,6 +31,7 @@ introspect = ["dep:relune-introspect", "dep:tokio"]
 [dev-dependencies]
 proptest = "1.6"
 insta.workspace = true
+roxmltree.workspace = true
 relune-testkit = { path = "../relune-testkit" }
 tempfile = "3"
 toml = "1.1"
