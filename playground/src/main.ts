@@ -912,6 +912,15 @@ async function runWorkbench(): Promise<void> {
   }
 }
 
+/**
+ * Shows the preview panel and flushes layout before the iframe is loaded, so
+ * the in-iframe pan/zoom initial fit reads a real viewport size instead of 0x0.
+ */
+function showPreviewPanel(): void {
+  previewPanel.hidden = false;
+  previewPanel.getBoundingClientRect();
+}
+
 async function runRenderMode(currentSerial: number): Promise<void> {
   const sql = sqlEditor.getValue().trim();
   if (!sql) {
@@ -926,8 +935,7 @@ async function runRenderMode(currentSerial: number): Promise<void> {
     return;
   }
 
-  previewPanel.hidden = false;
-  void previewPanel.offsetHeight;
+  showPreviewPanel();
   previewFrame.srcdoc = result.content;
   renderMetricCards([
     ['Tables', `${result.stats.table_count}`],
@@ -1149,8 +1157,7 @@ async function runCompareMode(currentSerial: number): Promise<void> {
   renderCompareSummary(result.diff);
 
   if (compareView === 'visual') {
-    previewPanel.hidden = false;
-    void previewPanel.offsetHeight;
+    showPreviewPanel();
     previewFrame.srcdoc = result.rendered ?? '';
     configureActions({
       copy: {
