@@ -11,17 +11,22 @@
 pub fn escape_xml_text(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            ch if is_forbidden_in_xml(ch) => out.push(char::REPLACEMENT_CHARACTER),
-            _ => out.push(ch),
-        }
+        push_escaped_text(&mut out, ch);
     }
     out
+}
+
+/// Appends `ch` to `out` as [`escape_xml_text`] writes it.
+fn push_escaped_text(out: &mut String, ch: char) {
+    match ch {
+        '&' => out.push_str("&amp;"),
+        '<' => out.push_str("&lt;"),
+        '>' => out.push_str("&gt;"),
+        '"' => out.push_str("&quot;"),
+        '\'' => out.push_str("&#39;"),
+        ch if is_forbidden_in_xml(ch) => out.push(char::REPLACEMENT_CHARACTER),
+        _ => out.push(ch),
+    }
 }
 
 /// Returns whether `ch` falls outside the XML 1.0 `Char` production.
@@ -30,9 +35,24 @@ const fn is_forbidden_in_xml(ch: char) -> bool {
 }
 
 /// Escapes special characters for use in XML / HTML attribute values.
+///
+/// On top of [`escape_xml_text`], tab, newline, and carriage return become
+/// character references. An XML parser would otherwise turn them into spaces
+/// through attribute-value normalization, and code that re-indents markup by
+/// line would rewrite the value, so an ID such as `data-table-id` would no
+/// longer match the identifier it names.
 #[must_use]
 pub fn escape_xml_attribute(input: &str) -> String {
-    escape_xml_text(input)
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '\t' => out.push_str("&#9;"),
+            '\n' => out.push_str("&#10;"),
+            '\r' => out.push_str("&#13;"),
+            ch => push_escaped_text(&mut out, ch),
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -61,6 +81,14 @@ mod tests {
     fn keeps_whitespace_controls_and_other_characters() {
         let input = "tab\there\nline\r\u{7f}\u{85}\u{fffd}\u{10000}";
         assert_eq!(escape_xml_text(input), input);
+    }
+
+    #[test]
+    fn escapes_whitespace_controls_in_attributes() {
+        assert_eq!(
+            escape_xml_attribute("tab\there\nline\r\n"),
+            "tab&#9;here&#10;line&#13;&#10;"
+        );
     }
 
     #[test]
@@ -146,9 +174,12 @@ mod tests {
             #[test]
             fn escaped_attributes_parse_back_to_the_input(input in text()) {
                 let escaped = escape_xml_attribute(&input);
-                // Attribute-value normalization turns each whitespace
-                // character into a space once line ends are normalized.
-                let expected = parsed_text(&input).replace(['\t', '\n'], " ");
+                // Whitespace controls are character references, so neither
+                // line-end nor attribute-value normalization applies.
+                let expected: String = input
+                    .chars()
+                    .map(|ch| if is_forbidden_in_xml(ch) { char::REPLACEMENT_CHARACTER } else { ch })
+                    .collect();
                 for quote in ['"', '\''] {
                     let xml = format!("<t a={quote}{escaped}{quote}/>");
                     let document = roxmltree::Document::parse(&xml)
