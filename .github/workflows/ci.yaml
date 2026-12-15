@@ -65,15 +65,15 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2.9.3
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@v2.90.12
+        uses: taiki-e/install-action@v2.90.16
         with:
           tool: cargo-llvm-cov
       - name: Install wasm-pack
-        uses: taiki-e/install-action@v2.90.12
+        uses: taiki-e/install-action@v2.90.16
         with:
           tool: wasm-pack
       - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "24"  # for `wasm-pack test --node`
       - name: Test
@@ -99,7 +99,7 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2.9.3
       - name: Install wasm-pack
-        uses: taiki-e/install-action@v2.90.12
+        uses: taiki-e/install-action@v2.90.16
         with:
           tool: wasm-pack
       - name: Setup pnpm with runtime
@@ -142,7 +142,7 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2.9.3
       - name: Install cargo-deny
-        uses: taiki-e/install-action@v2.90.12
+        uses: taiki-e/install-action@v2.90.16
         with:
           tool: cargo-deny
       - name: Run cargo-deny
