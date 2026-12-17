@@ -2326,7 +2326,6 @@ dependencies = [
  "proptest",
  "relune-core",
  "relune-parser-sql",
- "serde",
  "sqlx",
  "tempfile",
  "testcontainers",
@@ -2340,8 +2339,6 @@ dependencies = [
 name = "relune-layout"
 version = "0.13.1"
 dependencies = [
- "insta",
- "petgraph",
  "proptest",
  "relune-core",
  "serde",
@@ -2369,7 +2366,6 @@ name = "relune-render-html"
 version = "0.13.1"
 dependencies = [
  "base64 0.23.1",
- "insta",
  "proptest",
  "relune-core",
  "relune-layout",
@@ -2393,7 +2389,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "unicode-width",
 ]
 
 [[package]]
@@ -2410,7 +2405,6 @@ dependencies = [
 name = "relune-testkit"
 version = "0.13.1"
 dependencies = [
- "insta",
  "relune-core",
  "relune-layout",
  "relune-render-svg",

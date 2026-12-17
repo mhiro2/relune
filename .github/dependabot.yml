@@ -34,10 +34,6 @@ updates:
         patterns:
           - "tracing"
           - "tracing-subscriber"
-      resvg:
-        patterns:
-          - "resvg"
-          - "fontdb"
       cargo-minor-patch:
         patterns:
           - "*"
@@ -59,7 +55,6 @@ updates:
       codemirror:
         patterns:
           - "@codemirror/*"
-          - "codemirror"
       oxc:
         patterns:
           - "oxlint"

@@ -8,7 +8,6 @@ publish = false
 
 [dependencies]
 relune-core = { path = "../relune-core" }
-petgraph.workspace = true
 serde.workspace = true
 serde_json = { workspace = true }
 thiserror.workspace = true
@@ -16,7 +15,6 @@ tracing.workspace = true
 unicode-width.workspace = true
 
 [dev-dependencies]
-insta.workspace = true
 proptest = "1.6"
 
 [[bench]]
