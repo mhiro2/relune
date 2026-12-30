@@ -39,7 +39,7 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2.9.3
       - name: Install wasm-pack
-        uses: taiki-e/install-action@v2.91.2
+        uses: taiki-e/install-action@v2.91.6
         with:
           tool: wasm-pack
       - name: Setup pnpm with runtime
@@ -50,7 +50,7 @@ jobs:
       - name: Build playground
         run: make build-playground
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: playground/dist
 
