@@ -2,6 +2,7 @@
 
 use anyhow::{Context, Result, anyhow, bail};
 use resvg::usvg::fontdb::{Database, Family, Query};
+use resvg::usvg::{FontdbResolver, Options, Resolvers, Tree};
 
 /// Maximum number of pixels we will rasterize into a PNG.
 ///
@@ -23,12 +24,18 @@ const FALLBACK_SANS_FAMILIES: &[&str] = &[
 
 /// Rasterize an SVG string to PNG bytes.
 pub fn svg_to_png(svg: &str) -> Result<Vec<u8>> {
-    let mut options = resvg::usvg::Options::default();
-    let fonts = options.fontdb_mut();
-    fonts.load_system_fonts();
-    use_installed_generic_families(fonts);
+    let font_resolver = FontdbResolver::new(|| {
+        let mut fonts = Database::new();
+        fonts.load_system_fonts();
+        use_installed_generic_families(&mut fonts);
+        fonts
+    });
+    let resolvers = Resolvers {
+        font: &font_resolver,
+        ..Resolvers::default()
+    };
 
-    let tree = resvg::usvg::Tree::from_str(svg, &options)
+    let tree = Tree::from_str(svg, &Options::default(), &resolvers)
         .context("Failed to parse SVG for rasterization")?;
 
     let size = tree.size().to_int_size();
@@ -205,7 +212,7 @@ mod tests {
         assert_eq!(painted_pixels(&blank), 0);
         // PNG export relies on the host's fonts; a host without any cannot
         // draw glyphs, which is an environment limit rather than a bug.
-        let mut fonts = resvg::usvg::fontdb::Database::new();
+        let mut fonts = Database::new();
         fonts.load_system_fonts();
         if fonts.is_empty() {
             eprintln!("no system fonts available; skipping the glyph check");
