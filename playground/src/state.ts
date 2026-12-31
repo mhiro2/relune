@@ -17,6 +17,9 @@ export const CUSTOM_EXAMPLE_ID = 'custom';
 export const DEFAULT_EXAMPLE_ID: Exclude<ExampleId, 'custom'> = 'simple-blog';
 export const MANUAL_VIEWPOINT_ID = '';
 
+/** State read from storage or the URL, whose field values are not validated yet. */
+type UntrustedState = { [Key in keyof PersistedState]?: unknown };
+
 export const DEFAULT_STATE: PersistedState = {
   example: DEFAULT_EXAMPLE_ID,
   mode: 'render',
@@ -95,7 +98,7 @@ export function parseStoredState(rawValue: string | null): Partial<PersistedStat
   }
 
   try {
-    return sanitizeState(JSON.parse(rawValue) as Partial<PersistedState>);
+    return sanitizeState(JSON.parse(rawValue) as UntrustedState);
   } catch {
     return {};
   }
@@ -105,24 +108,24 @@ export function parseStoredState(rawValue: string | null): Partial<PersistedStat
 export function parseQueryState(search: string): Partial<PersistedState> {
   const params = new URLSearchParams(search);
   return sanitizeState({
-    example: (params.get('example') as ExampleId | null) ?? undefined,
-    mode: (params.get('mode') as WorkbenchMode | null) ?? undefined,
-    theme: (params.get('theme') as Theme | null) ?? undefined,
-    layout: (params.get('layout') as LayoutAlgorithm | null) ?? undefined,
-    direction: (params.get('direction') as LayoutDirection | null) ?? undefined,
-    edgeStyle: (params.get('edges') as EdgeStyle | null) ?? undefined,
-    density: (params.get('density') as Density | null) ?? undefined,
-    viewpoint: params.get('viewpoint') ?? undefined,
-    groupBy: (params.get('group') as GroupBy | null) ?? undefined,
-    focusTable: params.get('focus') ?? undefined,
-    depth: params.get('depth') ?? undefined,
-    includeTables: params.get('include') ?? undefined,
-    excludeTables: params.get('exclude') ?? undefined,
-    exportFormat: (params.get('export') as ExportFormat | null) ?? undefined,
-    inspectTable: params.get('table') ?? undefined,
-    lintRules: params.get('rules') ?? undefined,
-    compareView: (params.get('compare') as CompareView | null) ?? undefined,
-    compareReviewDialect: (params.get('reviewDialect') as ReviewDialect | null) ?? undefined,
+    example: params.get('example'),
+    mode: params.get('mode'),
+    theme: params.get('theme'),
+    layout: params.get('layout'),
+    direction: params.get('direction'),
+    edgeStyle: params.get('edges'),
+    density: params.get('density'),
+    viewpoint: params.get('viewpoint'),
+    groupBy: params.get('group'),
+    focusTable: params.get('focus'),
+    depth: params.get('depth'),
+    includeTables: params.get('include'),
+    excludeTables: params.get('exclude'),
+    exportFormat: params.get('export'),
+    inspectTable: params.get('table'),
+    lintRules: params.get('rules'),
+    compareView: params.get('compare'),
+    compareReviewDialect: params.get('reviewDialect'),
   });
 }
 
@@ -177,7 +180,8 @@ export function buildQueryString(state: PersistedState): string {
   return params.toString();
 }
 
-export function sanitizeState(state: Partial<PersistedState>): Partial<PersistedState> {
+/** Keeps only the fields whose values are valid, so the result can be merged over defaults. */
+export function sanitizeState(state: UntrustedState): Partial<PersistedState> {
   const sanitized: Partial<PersistedState> = {};
 
   if (isExampleId(state.example)) {
