@@ -10,11 +10,11 @@ use relune_introspect::introspect_sqlite;
 use relune_introspect::postgres::introspect_postgres;
 use relune_parser_sql::parse_sql_to_schema;
 use std::collections::HashSet;
-use testcontainers::ImageExt;
-use testcontainers::runners::AsyncRunner;
 use testcontainers_modules::mariadb::Mariadb;
 use testcontainers_modules::mysql::Mysql;
 use testcontainers_modules::postgres::Postgres;
+use testcontainers_modules::testcontainers::runners::AsyncRunner;
+use testcontainers_modules::testcontainers::{ContainerAsync, ImageExt};
 
 const POSTGRES_TAG: &str = "18";
 
@@ -25,7 +25,7 @@ const POSTGRES_TAG: &str = "18";
 /// - The container instance (must be kept alive for the connection to work)
 async fn setup_postgres_with_sql(
     sql: &str,
-) -> Result<(String, testcontainers::ContainerAsync<Postgres>), Box<dyn std::error::Error>> {
+) -> Result<(String, ContainerAsync<Postgres>), Box<dyn std::error::Error>> {
     // Start PostgreSQL container
     let container = Postgres::default().with_tag(POSTGRES_TAG).start().await?;
 
@@ -501,7 +501,7 @@ async fn test_introspect_database_dispatches_postgres_url() {
 /// Sets up a `MySQL` container and executes SQL.
 async fn setup_mysql_with_sql(
     sql: &str,
-) -> Result<(String, testcontainers::ContainerAsync<Mysql>), Box<dyn std::error::Error>> {
+) -> Result<(String, ContainerAsync<Mysql>), Box<dyn std::error::Error>> {
     let container = Mysql::default().start().await?;
     let host = container.get_host().await?;
     let port = container.get_host_port_ipv4(3306).await?;
@@ -819,7 +819,7 @@ async fn test_introspect_mysql_indexes_match_parsed_mysqldump_keys() {
 /// Sets up a `MariaDB` container and executes SQL in its `test` database.
 async fn setup_mariadb_with_sql(
     sql: &str,
-) -> Result<(String, testcontainers::ContainerAsync<Mariadb>), Box<dyn std::error::Error>> {
+) -> Result<(String, ContainerAsync<Mariadb>), Box<dyn std::error::Error>> {
     let container = Mariadb::default().start().await?;
     let host = container.get_host().await?;
     let port = container.get_host_port_ipv4(3306).await?;
