@@ -102,7 +102,7 @@ describe('sanitizeState', () => {
       compareReviewDialect: 'oracle',
       depth: 3,
       sql: null,
-    } as unknown as Partial<PersistedState>;
+    };
     expect(sanitizeState(tampered)).toEqual({});
   });
 });
