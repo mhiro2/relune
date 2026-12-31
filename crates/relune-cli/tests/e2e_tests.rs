@@ -9,10 +9,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use assert_cmd::Command;
-use testcontainers::ImageExt;
-use testcontainers::runners::AsyncRunner;
 use testcontainers_modules::mysql::Mysql;
 use testcontainers_modules::postgres::Postgres;
+use testcontainers_modules::testcontainers::runners::AsyncRunner;
+use testcontainers_modules::testcontainers::{ContainerAsync, ImageExt};
 
 const POSTGRES_TAG: &str = "18";
 
@@ -32,7 +32,7 @@ fn fixtures_dir() -> PathBuf {
 // ---------------------------------------------------------------------------
 
 /// Start a `PostgreSQL` container and return `(url, container)`.
-async fn pg_container(sql: &str) -> (String, testcontainers::ContainerAsync<Postgres>) {
+async fn pg_container(sql: &str) -> (String, ContainerAsync<Postgres>) {
     let container = Postgres::default()
         .with_tag(POSTGRES_TAG)
         .start()
@@ -57,7 +57,7 @@ async fn pg_container(sql: &str) -> (String, testcontainers::ContainerAsync<Post
 }
 
 /// Start a `MySQL` container and return `(url, container)`.
-async fn mysql_container(sql: &str) -> (String, testcontainers::ContainerAsync<Mysql>) {
+async fn mysql_container(sql: &str) -> (String, ContainerAsync<Mysql>) {
     let container = Mysql::default().start().await.expect("start mysql");
     let host = container.get_host().await.expect("host");
     let port = container.get_host_port_ipv4(3306).await.expect("port");

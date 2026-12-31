@@ -31,8 +31,7 @@ portable-pty = "0.9"
 predicates = "3.1"
 relune-testkit = { path = "../relune-testkit" }
 sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "mysql", "sqlite"] }
-testcontainers = "0.24"
-testcontainers-modules = { version = "0.12", features = ["postgres", "mysql"] }
+testcontainers-modules = { version = "0.16", features = ["postgres", "mysql"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [lints]
